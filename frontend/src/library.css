@@ -1,0 +1,622 @@
+/* The library reading room. It is always dark and warm, in light and night mode alike, because
+   it is a room and not a page. The same markup is drawn in the doorway on the home page, in
+   the walk-in transition and on the library page. */
+
+.library-page {
+  position: relative;
+  height: 100svh;
+  min-height: 640px;
+  overflow: hidden;
+  background: #1a110b;
+}
+
+.hall {
+  --wood-dark: #2a1a10;
+  --wood: #4f321d;
+  --wood-light: #7a5230;
+  --brass: #c9a24a;
+  --paper: #efe4c6;
+  --gold: #ead9a6;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  min-height: 640px;
+  overflow: hidden;
+  background: #1a110b;
+  color: var(--gold);
+  font-family: var(--font);
+}
+
+/* Wall: dark wooden panelling, a little light at the middle, dark at the corners. */
+.hall__wall {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(255, 190, 110, 0.18), rgba(0, 0, 0, 0) 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.6) 100%),
+    repeating-linear-gradient(90deg, #2d1c11 0 118px, #24160d 118px 120px);
+}
+
+.plate {
+  display: inline-block;
+  padding: 4px 16px;
+  background: linear-gradient(180deg, #e8cd85, #b78d3a 55%, #d9b966);
+  color: #2a1a08;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 1px rgba(60, 40, 8, 0.55),
+    0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* Lamps hang from the top; each one lights the wall below it. */
+.lamp {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: 44px;
+  height: 56px;
+  margin-left: -22px;
+  pointer-events: none;
+}
+
+.lamp::before {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 0;
+  width: 2px;
+  height: 22px;
+  background: #0c0705;
+}
+
+.lamp::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22px;
+  width: 44px;
+  height: 26px;
+  background: linear-gradient(180deg, #1f4a38, #123524);
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  box-shadow: 0 8px 0 -2px rgba(255, 220, 140, 0.9);
+}
+
+.lamp--a {
+  left: 18%;
+}
+
+.lamp--b {
+  left: 50%;
+}
+
+.lamp--c {
+  left: 82%;
+}
+
+.hall__sign {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 2.2vh, 24px) 0 clamp(14px, 3vh, 30px);
+}
+
+.hall__sign span,
+.hall__sign h1 {
+  /* The title and the picture copy of it must have exactly the same box, or the walk-in would jump. */
+  display: block;
+  margin: 0;
+  line-height: 1.2;
+  padding: 8px 40px;
+  border: 2px solid var(--brass);
+  background: linear-gradient(180deg, #1c4a38, #0f2d20);
+  color: #f0d78a;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.6vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 0 0 3px #0f2d20,
+    inset 0 0 0 4px rgba(201, 162, 74, 0.6),
+    0 8px 18px rgba(0, 0, 0, 0.6);
+}
+
+.hall__cases {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2.2vw, 32px);
+  min-height: 0;
+  padding: 18px clamp(16px, 4vw, 72px) 0;
+}
+
+.case {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: clamp(8px, 1vw, 14px) solid var(--wood);
+  border-bottom: 0;
+  background: #170e08;
+  box-shadow:
+    inset 0 0 44px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.5),
+    0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+.case__plate {
+  position: absolute;
+  left: 50%;
+  top: calc(clamp(8px, 1vw, 14px) * -1 - 12px);
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+.shelf {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 150px;
+}
+
+.shelf__books {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+  margin: 0;
+  padding: 0 12px;
+}
+
+.shelf__books li {
+  display: flex;
+  flex: 0 1 var(--w);
+  align-items: flex-end;
+  min-width: 16px;
+  height: 100%;
+}
+
+.shelf__board {
+  flex: none;
+  height: 16px;
+  background: linear-gradient(180deg, #92643a, #5b3a20);
+  box-shadow:
+    0 8px 12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 220, 170, 0.25);
+}
+
+.shelf__tag {
+  position: absolute;
+  left: 14px;
+  bottom: -1px;
+  z-index: 2;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  line-height: 16px;
+}
+
+/* A spine: coloured cloth, gold bands, the title running up it. */
+.spine {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  height: calc(var(--h) * 100%);
+  padding: 0;
+  border: 0;
+  border-radius: 2px 2px 1px 1px;
+  background: var(--c);
+  box-shadow:
+    inset 3px 0 4px rgba(255, 255, 255, 0.14),
+    inset -3px 0 5px rgba(0, 0, 0, 0.45);
+  cursor: default;
+  transition:
+    transform 0.3s var(--ease),
+    opacity 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.spine::before,
+.spine::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(214, 176, 96, 0.8);
+}
+
+.spine::before {
+  top: 9%;
+}
+
+.spine::after {
+  bottom: 9%;
+}
+
+.spine__title {
+  position: absolute;
+  inset: 17% 0;
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 36px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ead9a6;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+button.spine {
+  cursor: pointer;
+}
+
+button.spine:hover,
+button.spine:focus-visible {
+  transform: translateY(-14px);
+  outline: none;
+  box-shadow:
+    inset 3px 0 4px rgba(255, 255, 255, 0.2),
+    inset -3px 0 5px rgba(0, 0, 0, 0.4),
+    0 0 0 2px rgba(240, 210, 122, 0.85);
+}
+
+.spine.is-selected {
+  transform: translateY(-30px);
+  box-shadow:
+    inset 3px 0 4px rgba(255, 255, 255, 0.2),
+    0 0 0 2px #f0d27a,
+    0 0 22px rgba(240, 210, 122, 0.55);
+}
+
+.spine.is-dim {
+  opacity: 0.3;
+}
+
+.spine.is-match {
+  transform: translateY(-14px);
+  box-shadow:
+    inset 3px 0 4px rgba(255, 255, 255, 0.2),
+    0 0 0 2px #f0d27a,
+    0 0 20px rgba(240, 210, 122, 0.6);
+}
+
+/* The floor: the card catalogue (where you search) and a reading desk. */
+.hall__floor {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 clamp(16px, 4vw, 72px);
+  background: linear-gradient(180deg, #5b3a20 0, #5b3a20 14px, #2a1a10 14px);
+}
+
+.catalogue {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: 1;
+  gap: 8px;
+  max-width: 600px;
+  margin-top: -16px;
+  padding: 12px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #7a5230, #4f321d);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 220, 170, 0.22),
+    0 -8px 22px rgba(0, 0, 0, 0.55);
+}
+
+.catalogue__card {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: #2a1a08;
+  box-shadow:
+    inset 0 0 0 1px rgba(60, 40, 8, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.catalogue__card label {
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.catalogue__card input,
+.catalogue__input {
+  flex: 1;
+  min-width: 140px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(60, 40, 8, 0.55);
+  background: transparent;
+  color: #2a1a08;
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+.catalogue__input {
+  color: rgba(42, 26, 8, 0.6);
+}
+
+.catalogue__card input::placeholder {
+  color: rgba(42, 26, 8, 0.6);
+}
+
+.catalogue__card input:focus-visible {
+  outline: 2px solid #123524;
+  outline-offset: 2px;
+}
+
+.catalogue__count {
+  min-width: 70px;
+  font-size: 0.9375rem;
+  font-style: italic;
+}
+
+.drawer-front {
+  position: relative;
+  display: block;
+  height: 42px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8a5d36, #5d3c22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 170, 0.28),
+    0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.drawer-front::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 38%;
+  height: 12px;
+  background: linear-gradient(180deg, #e2c477, #b78d3a);
+  transform: translateX(-50%);
+}
+
+.drawer-front::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: 22%;
+  height: 5px;
+  border-radius: 3px;
+  background: #d9b966;
+  transform: translateX(-50%);
+}
+
+.desk {
+  position: relative;
+  flex: 0 0 min(340px, 32%);
+  height: 96px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #7a5230, #4a2f1a);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 220, 170, 0.22),
+    0 -6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.desk__book {
+  position: absolute;
+  left: 22%;
+  top: -14px;
+  width: 52%;
+  height: 22px;
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(90, 60, 20, 0.5) 50%, transparent 51%),
+    #efe4c6;
+  transform: skewX(-18deg);
+  box-shadow: 0 3px 0 #b49a62;
+}
+
+.desk__lamp {
+  position: absolute;
+  right: 12%;
+  top: -52px;
+  width: 44px;
+  height: 52px;
+  background: linear-gradient(180deg, #2a6a4d, #123524);
+  clip-path: polygon(24% 0, 76% 0, 100% 62%, 0 62%, 46% 62%, 46% 100%, 54% 100%, 54% 62%);
+  filter: drop-shadow(0 0 14px rgba(255, 210, 120, 0.85));
+}
+
+/* Library page: header that sits on the wall, and the book taken from the shelf. */
+.lib-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px clamp(16px, 4vw, 72px);
+  color: #ead9a6;
+  animation: lib-in 0.9s ease 0.15s both;
+}
+
+.lib-header a {
+  text-decoration: none;
+}
+
+.lib-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.lib-header__n {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 0.9;
+}
+
+.lib-header__exit {
+  padding: 8px 4px;
+  border-bottom: 1px solid rgba(234, 217, 166, 0.6);
+  font-size: 1rem;
+  transition: border-color 0.2s ease;
+}
+
+.lib-header__exit:hover {
+  border-color: #ead9a6;
+}
+
+@keyframes lib-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.reading {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 6, 3, 0.7);
+  animation: lib-in 0.25s ease both;
+}
+
+.reading__card {
+  width: min(520px, 100%);
+  padding: clamp(24px, 4vw, 40px);
+  background: #efe4c6;
+  color: #2a1a08;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.reading__card:focus-visible {
+  outline: 3px solid #123524;
+  outline-offset: 4px;
+}
+
+.reading__kind {
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: #5c4624;
+}
+
+.reading__card h2 {
+  margin-top: 8px;
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+  line-height: 1.1;
+}
+
+.reading__author {
+  margin-top: 8px;
+  color: #5c4624;
+}
+
+.reading__excerpt {
+  margin-top: 20px;
+  font-size: 1.1875rem;
+}
+
+.reading__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 28px;
+}
+
+.reading__card .btn {
+  background: #123524;
+  color: #f5f1e6;
+}
+
+.reading__back {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .library-page {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+
+  .hall {
+    height: auto;
+    min-height: 100svh;
+  }
+
+  .hall__cases {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .shelf {
+    min-height: 170px;
+  }
+
+  .hall__floor {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .catalogue {
+    max-width: none;
+  }
+
+  .desk {
+    flex-basis: 96px;
+  }
+
+  /* Leaves room for the header, which sits on the wall. */
+  .hall__sign {
+    padding-top: 72px;
+  }
+
+  .hall__sign span,
+.hall__sign h1 {
+    padding: 8px 18px;
+    letter-spacing: 0.18em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-header,
+  .reading {
+    animation: none;
+  }
+
+  .spine {
+    transition: none;
+  }
+}

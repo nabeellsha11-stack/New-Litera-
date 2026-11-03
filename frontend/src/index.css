@@ -1,111 +1,206 @@
+/* Design tokens and base styles. The look follows the user's reference mockups:
+   warm paper ground, near-black royal green ink, fine rules, pen-ink botanical line art. */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --bg: #eeeade;
+  --surface: #e8e3d4;
+  --paper: #f5f1e6;
+  --frame: #f8f5ed;
+  --sheet-a: #ddd7c7;
+  --sheet-b: #f3efe4;
+  --ink: #15251b;
+  --muted: #5b6256;
+  --rule: #cdc7b6;
+  /* Dark royal green, close to black: used for buttons and active states. */
+  --green: #123524;
+  --green-hover: #0a2318;
+  --on-green: #f5f1e6;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+  --font: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --font-hand: 'La Belle Aurore', 'Brush Script MT', cursive;
+  --gold: #b98a2b;
+  --step-small: 0.8125rem;
+  --step-body: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  --step-lead: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --gutter: clamp(16px, 3.5vw, 56px);
+  --section-gap: clamp(64px, 8vw, 128px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+/* Night mode: the same roles on warm dark green-black grounds. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121a15;
+  --surface: #18211b;
+  --paper: #1b251e;
+  --frame: #222d25;
+  --sheet-a: #1f2a22;
+  --sheet-b: #26322a;
+  --ink: #ece7d8;
+  --muted: #a9ae9f;
+  --rule: #34403a;
+  --green: #e6e0cf;
+  --green-hover: #ffffff;
+  --on-green: #121a15;
+  --gold: #e3c06a;
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* Text for screen readers only: used where a visual effect replaces the visible text. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Photographs and paintings get one warm, quiet treatment so they sit together on the paper. */
+.photo {
+  filter: sepia(0.6) saturate(0.85) contrast(0.95) brightness(1.03);
+}
+
+:root[data-theme='dark'] .photo {
+  filter: sepia(0.55) saturate(0.8) contrast(0.95) brightness(0.85);
+}
+
+/* Coloured artwork (gold, blue, red) keeps most of its colour and only warms slightly. */
+.photo--art {
+  filter: sepia(0.15) saturate(0.95) contrast(0.97);
+}
+
+:root[data-theme='dark'] .photo--art {
+  filter: sepia(0.15) saturate(0.9) contrast(0.95) brightness(0.88);
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--step-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+/* A fine paper grain over everything. It ignores the pointer and is very faint. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+:root[data-theme='dark'] body::before {
+  opacity: 0.04;
+  mix-blend-mode: screen;
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
+h2,
+h3,
+p,
+ol,
+ul,
+figure,
+blockquote {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+img {
+  display: block;
+  max-width: 100%;
+  /* The width and height attributes only reserve space; CSS sets the real size. */
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+
+:root[data-theme='dark'] :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* Entrance: content stays visible unless the script has marked the page. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.8s var(--ease),
+    transform 0.8s var(--ease);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
