@@ -141,10 +141,13 @@ authRouter.post('/forgot', async (req: Request, res: Response) => {
         await PasswordReset.deleteMany({ user: user._id });
         await PasswordReset.create({ tokenHash: tokenHash(token), user: user._id, expiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000) });
         const base = (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
-        await sendMail({
+        const link = `${base}/atur-ulang-sandi?token=${token}`;
+        // Not awaited: the answer comes at the same speed whether the email has an account or not.
+        void sendMail({
             to: user.email,
             subject: 'Atur ulang kata sandi NewLitera',
-            text: `Halo ${user.name},\n\nBuka tautan ini untuk memilih kata sandi baru (berlaku ${RESET_MINUTES} menit, satu kali pakai):\n${base}/atur-ulang-sandi?token=${token}\n\nJika bukan kamu yang meminta, abaikan pesan ini.`,
+            text: `Halo ${user.name},\n\nKamu meminta untuk mengatur ulang kata sandi NewLitera. Buka tautan ini untuk memilih kata sandi baru (berlaku ${RESET_MINUTES} menit, satu kali pakai):\n${link}\n\nJika bukan kamu yang meminta, abaikan pesan ini. Kata sandimu tidak berubah.`,
+            action: { label: 'Pilih kata sandi baru', url: link },
         });
     }
     res.json({ message: 'Jika email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim.' });

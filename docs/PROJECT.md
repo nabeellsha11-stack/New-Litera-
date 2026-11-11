@@ -141,12 +141,12 @@ Built means "exists in code and was checked in headless Chrome". Nothing was tes
 | Genres | **Built (v1)**: list edited at `/penerbit/genre`; writers pick up to 3; library filter |
 | Publisher settings (premium fee, Comfy Read prices, ad and its cooldown) | **Built (v1)**: `/penerbit/pengaturan` |
 | Page builder | **Phase 1 built**: `/penerbit/halaman` (accent colours with a contrast check, motion level, home sections). Layout and wording are NOT editable yet |
-| Midtrans payments (premium fee, Comfy Read) | **Built, tested only against a local stand-in** (no Midtrans keys yet): `/penulis/naskah/<id>/bayar`, `/comfy-read/bayar`, `/pembayaran/hasil` |
+| Midtrans payments (premium fee, Comfy Read) | **Built; sandbox keys are in `backend/.env`; the real sandbox accepted a payment page, but nobody has paid one yet**: `/penulis/naskah/<id>/bayar`, `/comfy-read/bayar`, `/pembayaran/hasil` |
 | Ads and the 5-minute rule | **Built (v1)**: once before a work opens, cooldown in settings (default 5 min), none for Comfy Read |
 | Recommendations, consent notice | **Built (v1)**: `/rekomendasi`, like button in the reader; nothing is remembered without a yes |
 | Header search icon | Links to the library, where the title search lives |
 | Publikasi, Tentang, Kontak, Syarat, Privasi, Comfy Read pages and a 404 page | **Built (v1, 2026-11-11)**: see "Public text pages" below. Comfy Read shows the plan only (buying is off); Syarat and Privasi are first drafts, not checked by a lawyer |
-| Forgotten password | **Built (v1)**: `/lupa-sandi`, `/atur-ulang-sandi?token=...`. No email service is connected: in development the link is printed in the server terminal |
+| Forgotten password | **Built**: `/lupa-sandi`, `/atur-ulang-sandi?token=...`. The email goes out through Brevo (tested only against a local stand-in; no real email sent by me yet) |
 | Contact form and the publisher's inbox | **Built (v1)**: `/kontak` saves a message; the publisher reads it at `/penerbit/pesan` |
 | One-command database setup | **Built**: `npm run setup` in `backend/` (collections, indexes, sample works) |
 | Backend | Connected to MongoDB Atlas; `Work` model, seed script, `GET /api/works`; the library page reads it (see section 10) |
@@ -282,10 +282,14 @@ No fact was invented: the price, the premium feature list, the contact email, th
 NewLitera are `TODO(kanzul)` and shown as "akan diumumkan" or left out.
 **Forgotten password:** `POST /api/auth/forgot` always answers the same sentence, whether the email exists or not;
 if it does, a one-time token (32 random bytes, only its SHA-256 hash is stored in `passwordresets`, valid 60
-minutes, removed by MongoDB's TTL) is put in a link `APP_URL/atur-ulang-sandi?token=...` and "sent" by `lib/mail.ts`.
-**No email service is connected**: in development the mail is printed in the terminal where the backend runs; with
-`NODE_ENV=production` nothing is printed and nothing is sent (a warning is logged). TODO(kanzul): choose an email
-service. `POST /api/auth/reset` uses the token once (found and deleted in one step), sets the new password, and
+minutes, removed by MongoDB's TTL) is put in a link `APP_URL/atur-ulang-sandi?token=...` and emailed by `lib/mail.ts` through **Brevo**'s
+transactional API (`POST /v3/smtp/email`, header `api-key`; plain text and a small HTML version with a button). Env in `backend/.env`:
+`BREVO_API_KEY` (secret), `SENDER_EMAIL` (must be a sender verified in Brevo), `SENDER_NAME` (default "NewLitera"); `BREVO_API_URL` only for
+tests. `sendMail` never throws and is not awaited by the route, so the answer is the same (and as fast) for any email, and a Brevo error
+(for example an unverified sender) only shows in the server log. Without the key or the sender, development prints the mail in the terminal;
+with `NODE_ENV=production` nothing is printed and a warning is logged. Tested by `docs/tools/mail_test.mjs` (14 checks, against a stand-in
+for Brevo on port 5995: the request Brevo expects, one-time token, same answer for an unknown email, Brevo refusing). On the live site set
+`APP_URL` to the real address, or the link in the email points to localhost. `POST /api/auth/reset` uses the token once (found and deleted in one step), sets the new password, and
 ends every login of that account. Limits: 5 requests an hour per visitor (in memory).
 **Contact:** `POST /api/contact` (no login; name, email, topic, text 10 to 2000 letters; 5 an hour per visitor, in
 memory); the publisher lists, marks read and deletes at `/api/contact` (`/penerbit/pesan` in the site).
@@ -316,10 +320,21 @@ Tested with curl and headless Chrome (1440 and 390 px, light and night; test dat
   Needs in `backend/.env`: `MIDTRANS_SERVER_KEY` (sandbox key first), `APP_URL`; optional `MIDTRANS_IS_PRODUCTION=true`.
   Without the key, paying answers "belum diatur" (503). In Midtrans' dashboard set the "Payment Notification URL" to
   `<server>/api/payments/notification`.
-  **Tested only against a local stand-in (`docs/tools/fake_midtrans.mjs`), because there are no Midtrans keys yet.** The
-  addresses were checked against Midtrans' documentation; the signature formula came from Midtrans libraries and guides
-  (a third-party page), so test it once with a real sandbox key. TODO(kanzul): a Midtrans business account and keys,
-  the price, the refund rule.
+  Kanzul's sandbox keys (`SB-Mid-...`, `MIDTRANS_IS_PRODUCTION=false`) are in `backend/.env` (also `MIDTRANS_MERCHANT_ID` and
+  `MIDTRANS_CLIENT_KEY`; the code does not need those two: it sends the payer to Midtrans' own page (`redirect_url`), so no Snap script runs
+  on our pages). **Checked against the real sandbox (2026-11-12):** Snap made a payment page; a test-card payment was made; the order became
+  `paid` and the reader's Comfy Read plan was set (3 months). Two things learned:
+  1. **Midtrans signs notifications with the dashboard's "Signature Secret Key", not the server key** (a real notification did not match the
+     server key, client key or merchant id). Put it in `backend/.env` as `MIDTRANS_SIGNATURE_KEY` (`lib/midtrans.ts` uses it, and falls back to
+     the server key). The formula `SHA-512(order_id + status_code + gross_amount + key)` is unchanged.
+  2. **The status API (`GET /v2/<order>/status`) answered 403 "Access denied" for this server key** (a wrong key gives 401, so the key is
+     known). Cause not found (maybe a limit on the new server key). The code logs it (`[midtrans] The status call ... was refused`) and
+     treats it as "still pending", so the notification is what completes an order. For local tests, use ngrok (`ngrok http 5000`) and put
+     `https://<name>.ngrok-free.dev/api/payments/notification` in the dashboard (Settings > Payment > Notification URL). The dashboard's
+     "Test notification URL" button shows "Test failed" on purpose: it sends a sample payment with a sample signature, and we answer 403.
+  Not proven: that the notification alone (without the "Periksa lagi" button) marks an order paid: the order became paid just after a restart
+  and I could not see how. Comfy Read prices are empty until the publisher sets them in `/penerbit/pengaturan` (an unpriced plan answers
+  409). TODO(kanzul): the real prices, the refund rule, the production keys (a business account), and the real notification URL after deploying.
 - *Ad before reading* (`components/reader/AdGate.tsx`, in `ReaderPage.tsx`): when the publisher turned it on, shown once
   after the work loads and before its text, marked "Iklan", with a "Lanjut membaca" button after N seconds (default 5,
   an assumption). The cooldown is stamped in `localStorage` (`ad:last`) when the ad APPEARS, so another work within
@@ -939,12 +954,12 @@ ad before reading, recommendations, the reader's own page with favorites, rating
 text pages.
 
 0. Cloudinary: keys are in `backend/.env` and a real upload works. Consider a new API secret before going live (the old one was shown in a screenshot).
-1. **Test Midtrans for real.** Needs a Midtrans account and a sandbox server key in `backend/.env`. Run one premium
-   payment and one Comfy Read payment with the sandbox test cards, and set the notification URL in the dashboard.
+1. **Pay once in the sandbox** (Kanzul or me with approval): the keys are in `backend/.env`. Run one premium
+   payment and one Comfy Read payment with the sandbox test cards, and set the notification URL in the dashboard after deploying.
    Then decide the real prices in `/penerbit/pengaturan`.
 2. **Google login: built.** Still to do: try one real sign-in at `http://localhost:5173` (Kanzul), add the real domain in Google Cloud
    before launch, and decide the one-email-two-roles question (open question 6).
-3. **An email service** for the password reset link (Resend, Brevo or the domain's SMTP): fill in `lib/mail.ts`.
+3. **Try one real reset email** (Kanzul): ask for a reset on the running site and check the inbox (and the spam folder). Brevo needs the sender verified.
 4. **The AdSense check** (open question 1). Until then the ad is the publisher's own text ad.
 5. **Page builder phase 2:** edit the layout and wording of pages, and upload images.
 6. Writers' share of ad income: per-work views, ad tracking, a share percentage and payout rules (all undecided).

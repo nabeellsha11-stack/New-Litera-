@@ -3,10 +3,13 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 // Midtrans, the payment provider. Only plain HTTP calls (no extra package): Snap makes a payment page,
 // and the status API says what happened to it. Needs MIDTRANS_SERVER_KEY in backend/.env (sandbox key first);
 // MIDTRANS_IS_PRODUCTION=true switches to the real service.
+// MIDTRANS_SIGNATURE_KEY is the "Signature Secret Key" of the dashboard (Settings > Access Keys). Midtrans signs its notifications with it
+// (a real sandbox notification did NOT match the server key). Without it, the server key is used, as the older guides say.
 // MIDTRANS_SNAP_URL and MIDTRANS_API_URL replace the addresses (used to test against a local stand-in).
 // TODO(kanzul): a business account and the keys are needed. Until then, paying answers "belum diatur".
 
 const key = () => process.env.MIDTRANS_SERVER_KEY ?? '';
+const signatureKey = () => process.env.MIDTRANS_SIGNATURE_KEY || key();
 const live = () => process.env.MIDTRANS_IS_PRODUCTION === 'true';
 const snapUrl = () => process.env.MIDTRANS_SNAP_URL || (live() ? 'https://app.midtrans.com/snap/v1/transactions' : 'https://app.sandbox.midtrans.com/snap/v1/transactions');
 const apiUrl = () => process.env.MIDTRANS_API_URL || (live() ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com');
@@ -66,7 +69,12 @@ export async function fetchStatus(orderId: string): Promise<Outcome | null> {
             headers: { Accept: 'application/json', Authorization: authorization() },
             signal: AbortSignal.timeout(15000),
         });
-        if (!res.ok) return null;
+        // 404 only means "not paid yet". Anything else is a problem worth seeing in the log (for example 403: the key is known
+        // but this account may not use the status API from here).
+        if (!res.ok) {
+            if (res.status !== 404) console.error(`[midtrans] The status call for ${orderId} was refused (${res.status}): ${(await res.text()).slice(0, 200)}`);
+            return null;
+        }
         return outcomeOf((await res.json()) as MidtransStatus);
     } catch {
         return null;
@@ -75,13 +83,13 @@ export async function fetchStatus(orderId: string): Promise<Outcome | null> {
 
 /**
  * Checks that a notification really came from Midtrans: its signature is SHA-512 of
- * order_id + status_code + gross_amount + server key.
+ * order_id + status_code + gross_amount + the signature secret key (the server key when none is set).
  * NOTE: this formula is from Midtrans' public libraries and guides; it was tested here against a local stand-in only.
  */
 export function signatureIsValid(body: Record<string, unknown>): boolean {
     const { order_id, status_code, gross_amount, signature_key } = body;
-    if (![order_id, status_code, gross_amount, signature_key].every((value) => typeof value === 'string') || !midtransReady()) return false;
-    const expected = createHash('sha512').update(`${order_id}${status_code}${gross_amount}${key()}`).digest('hex');
+    if (![order_id, status_code, gross_amount, signature_key].every((value) => typeof value === 'string') || !signatureKey()) return false;
+    const expected = createHash('sha512').update(`${order_id}${status_code}${gross_amount}${signatureKey()}`).digest('hex');
     const given = Buffer.from(String(signature_key), 'hex');
     const wanted = Buffer.from(expected, 'hex');
     return given.length === wanted.length && timingSafeEqual(given, wanted);
