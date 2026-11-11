@@ -1,0 +1,172 @@
+/* Login and sign-up: one quiet card on the paper ground. Colours come from the site tokens, so
+   night mode needs no extra rules. */
+.auth {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.auth__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--rule);
+}
+
+.auth__main {
+  display: grid;
+  justify-items: center;
+  padding: clamp(32px, 7vw, 88px) var(--gutter) var(--section-gap);
+}
+
+.auth__card {
+  width: min(100%, 28rem);
+  display: grid;
+  gap: 18px;
+}
+
+.auth__kind {
+  font-size: 0.8125rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.auth__card h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.08;
+}
+
+.auth__note {
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+/* Masuk / Daftar: two buttons side by side, the chosen one filled. */
+.auth__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--rule);
+}
+
+.auth__tabs button {
+  padding: 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.auth__tabs button[aria-pressed='true'] {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.auth form {
+  display: grid;
+  gap: 18px;
+}
+
+.auth label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.auth input {
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  font: inherit;
+  font-size: 1.125rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.auth input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.auth small {
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.auth__error {
+  padding: 10px 14px;
+  border-left: 3px solid #a23a2a;
+  background: color-mix(in srgb, #a23a2a 12%, transparent);
+  color: var(--ink);
+}
+
+.auth .btn {
+  justify-content: center;
+  border: 0;
+  font: inherit;
+  font-size: var(--step-body);
+  cursor: pointer;
+}
+
+.auth .btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.auth__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.auth__link {
+  justify-self: start;
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* "atau" and the Google button under the form. The button itself is drawn by Google, so only its place is set here. */
+.auth__or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.auth__or::before,
+.auth__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+.auth__google {
+  display: grid;
+  justify-items: start;
+  min-height: 44px;
+}

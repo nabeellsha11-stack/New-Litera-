@@ -1,0 +1,564 @@
+/* The reader's own pages (/pembaca...), the work cards and lists, the covers, and the rating and comments under a text.
+   Colours come from the site tokens, so night mode needs no extra rules. */
+
+/* ---- Covers ---- */
+.bookcover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.bookcover--plain {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 12px;
+  background: linear-gradient(160deg, var(--paper), var(--surface));
+  text-align: left;
+}
+
+.bookcover__kind {
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bookcover__initial {
+  font-family: var(--font-display);
+  font-size: 4.5rem;
+  line-height: 0.9;
+  color: var(--green);
+  opacity: 0.85;
+}
+
+/* ---- A work in a list ---- */
+.wlist {
+  display: grid;
+  gap: 18px;
+}
+
+.wlist__tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 12px;
+}
+
+.wlist__tools label {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.wlist__tools input,
+.wlist__tools select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.wlist__tools input:focus-visible,
+.wlist__tools select:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.wlist__count {
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.wlist__empty {
+  padding: 24px 0;
+  color: var(--muted);
+}
+
+.wlist__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 22px 18px;
+}
+
+.wcard {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.wcard__link {
+  display: block;
+  transition: transform 0.25s var(--ease);
+}
+
+.wcard__link:hover {
+  transform: translateY(-3px);
+}
+
+.wcard__title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.wcard__title a {
+  text-decoration: none;
+}
+
+.wcard__title a:hover {
+  text-decoration: underline;
+}
+
+.wcard__meta {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.wcard__genres {
+  font-size: 0.875rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ---- Stars ---- */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.stars__star {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--rule);
+  cursor: default;
+}
+
+button.stars__star {
+  cursor: pointer;
+}
+
+.stars__star[data-on] {
+  color: var(--gold);
+}
+
+button.stars__star:hover {
+  transform: scale(1.15);
+}
+
+button.stars__star:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* ---- The reader's page: a dark side menu and a paper page ---- */
+.me {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.me__side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100svh;
+  padding: 28px 22px;
+  background: var(--green);
+  color: var(--on-green);
+  overflow-y: auto;
+}
+
+.me__brand {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  text-decoration: none;
+}
+
+.me__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.me__mark {
+  width: 3rem;
+}
+
+.me__menu {
+  display: grid;
+  gap: 2px;
+}
+
+.me__menu a,
+.me__foot a,
+.me__foot button {
+  display: block;
+  padding: 9px 12px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0.82;
+}
+
+.me__menu a:hover,
+.me__foot a:hover,
+.me__foot button:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--on-green) 10%, transparent);
+}
+
+.me__menu a[aria-current='page'] {
+  opacity: 1;
+  border-left-color: var(--gold);
+  background: color-mix(in srgb, var(--on-green) 14%, transparent);
+}
+
+.me__foot {
+  display: grid;
+  gap: 2px;
+  margin-top: auto;
+  font-size: 0.9375rem;
+}
+
+.me__foot .icon-link {
+  color: inherit;
+  justify-self: start;
+}
+
+.me__main {
+  display: grid;
+  align-content: start;
+  gap: clamp(24px, 4vw, 44px);
+  width: min(100%, 72rem);
+  padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 56px) var(--section-gap);
+}
+
+.me__head {
+  display: grid;
+  gap: 8px;
+}
+
+.me__head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.08;
+}
+
+.me__lead {
+  color: var(--muted);
+  max-width: 38rem;
+}
+
+.me__main h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.me__main section {
+  display: grid;
+  gap: 6px;
+}
+
+.me__note {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 32rem;
+  padding-top: 8vh;
+}
+
+.me__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 14px;
+}
+
+.me__stat {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  text-decoration: none;
+}
+
+.me__stat strong {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.me__stat span {
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.me__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 14px;
+}
+
+.me__panel {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.me__panel h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.me__panel p {
+  color: var(--muted);
+}
+
+.me__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.me__list li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.me__list a {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.me__list li > span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.me__quote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink) !important;
+  font-size: 1.0625rem !important;
+}
+
+@media (max-width: 860px) {
+  .me {
+    grid-template-columns: 1fr;
+  }
+
+  .me__side {
+    position: static;
+    height: auto;
+    gap: 12px;
+    padding: 14px var(--gutter);
+  }
+
+  .me__menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+
+  .me__menu a {
+    padding: 7px 10px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    font-size: 0.9375rem;
+  }
+
+  .me__menu a[aria-current='page'] {
+    border-bottom-color: var(--gold);
+  }
+
+  .me__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 6px;
+    margin-top: 0;
+  }
+}
+
+/* ---- Rating and comments under a text ---- */
+.engage {
+  display: grid;
+  gap: 18px;
+  margin: 0 auto;
+  padding: 36px var(--gutter) 64px;
+  max-width: 38rem;
+  border-top: 1px solid var(--rule);
+}
+
+.engage h2 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+}
+
+.engage h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.engage__rate {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.engage__rate small,
+.engage__write small {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.engage__rate a {
+  text-decoration: underline;
+}
+
+.engage__write {
+  display: grid;
+  gap: 10px;
+}
+
+.engage__write label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.engage__write textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+  text-transform: none;
+  resize: vertical;
+}
+
+.engage__write .btn {
+  border: 0;
+  font: inherit;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+
+.engage__write .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.engage__none {
+  color: var(--muted);
+}
+
+.engage__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.engage__list li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.engage__who {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.engage__text {
+  font-size: calc(1em * var(--size, 1));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The small cover at the top of a work that has one. */
+.reader__cover {
+  display: block;
+  width: 9rem;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  margin: 18px 0 32px;
+  border: 1px solid var(--rule);
+}
+
+/* The cover on the reading card in the library. */
+.reading__cover {
+  float: left;
+  width: 6.5rem;
+  margin: 0 18px 8px 0;
+}
+
+/* The cover sits in a link: the link must not underline what is written on the cover. */
+.wcard__link,
+.wcard__link:hover {
+  text-decoration: none;
+}
+
+/* A small cover: a thumbnail in a row. */
+.bookcover--small {
+  padding: 4px 6px;
+  justify-content: flex-end;
+}
+
+.bookcover--small .bookcover__initial {
+  font-size: 1.75rem;
+}

@@ -1,0 +1,267 @@
+/* The public text pages (Publikasi, Tentang, Kontak, Comfy Read, the terms, 404). Colours and type come
+   from the site tokens in index.css, so night mode needs no extra rules. */
+.sitepage {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.textpage {
+  flex: 1;
+  width: min(100%, 48rem);
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 96px) var(--gutter) var(--section-gap);
+}
+
+.textpage__head {
+  display: grid;
+  gap: 14px;
+  margin-bottom: clamp(32px, 5vw, 56px);
+}
+
+.textpage__head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.6rem + 4vw, 4.25rem);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.textpage__lead {
+  font-size: var(--step-lead);
+  color: var(--muted);
+  max-width: 34rem;
+}
+
+.textpage section {
+  display: grid;
+  gap: 16px;
+  margin-top: clamp(36px, 5vw, 56px);
+}
+
+.textpage h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.textpage p,
+.textpage li {
+  font-size: var(--step-body);
+  line-height: 1.65;
+}
+
+/* Links inside sentences and lists are underlined. (Not every link: a card in a list is a link too, and stays plain.) */
+.textpage p a:not(.btn):not(.link-arrow),
+.textpage li a:not(.btn):not(.link-arrow) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textpage__note {
+  padding: 14px 18px;
+  border: 1px solid var(--gold);
+  background: var(--paper);
+  font-size: 1rem;
+}
+
+/* Numbered steps: a large number and the text beside it. */
+.steps {
+  display: grid;
+  gap: 18px;
+  counter-reset: step;
+  list-style: none;
+  padding: 0;
+}
+
+.steps li {
+  position: relative;
+  padding-left: 3.25rem;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.2rem;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.steps strong {
+  font-weight: 600;
+}
+
+.rules {
+  display: grid;
+  gap: 10px;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.rules li::marker {
+  color: var(--gold);
+}
+
+/* Cards in a row (the three forms, the plans). */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.card h3 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.card p {
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.card .btn {
+  justify-content: center;
+  border: 0;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.card__price {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.textpage__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: clamp(32px, 5vw, 48px);
+}
+
+.btn[disabled],
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The Kontak form. */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.form label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--step-small);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.form input,
+.form select,
+.form textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.form textarea {
+  min-height: 9rem;
+  resize: vertical;
+}
+
+.form input:focus-visible,
+.form select:focus-visible,
+.form textarea:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.form small {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.875rem;
+}
+
+.form__error {
+  color: #a3341f;
+}
+
+:root[data-theme='dark'] .form__error {
+  color: #f0a08f;
+}
+
+.form__done {
+  padding: 18px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+/* The publisher's inbox. */
+.inbox {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+}
+
+.inbox li {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.inbox li[data-unread] {
+  border-left: 4px solid var(--gold);
+}
+
+.inbox__meta {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.inbox__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The same content inside the reader's own page: no centred column of its own, the page already has one. */
+.textpage--inshell {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.textpage--inshell > *:first-child {
+  margin-top: 0;
+}

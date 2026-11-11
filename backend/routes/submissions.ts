@@ -1,0 +1,199 @@
+import express, { Request, Response, Router } from 'express';
+import { isValidObjectId, Types } from 'mongoose';
+import { cloudinaryReady, destroyImage, IMAGE_MIME, newPublicId, sniffImage, uploadImage } from '../lib/cloudinary';
+import { checkGenres } from '../lib/genres';
+import { findProblems, FORM_KINDS, readNodes, type NodeInput } from '../lib/nodes';
+import { requireWriter } from '../lib/session';
+import { getSettings } from '../lib/settings';
+import { Genre } from '../models/Genre';
+import { Submission } from '../models/Submission';
+import { FORMS, type Form, type Kind } from '../models/Work';
+
+// A writer's own manuscripts. Every route needs a writer to be logged in, and a writer only ever
+// reaches their own manuscripts (a manuscript that is not theirs is answered like one that does not exist).
+export const submissionsRouter = Router();
+
+const TITLE_MAX = 120;
+const EXCERPT_MAX = 300;
+const BODY_MAX = 40000;
+const BODY_MIN_TO_SEND = 20;
+interface Fields {
+    title: string;
+    form: Form;
+    kind: Kind | '';
+    excerpt: string;
+    body: string;
+    nodes: NodeInput[];
+    genres: string[];
+}
+
+// A writer may change, send and delete a manuscript that is a draft, and also one the publisher rejected
+// (to fix it and send it again). Anything else is with the publisher or already published.
+const WRITER_CAN_EDIT = ['draft', 'rejected'];
+
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+const isForm = (value: string): value is Form => (FORMS as readonly string[]).includes(value);
+
+/** Reads and checks the fields of a draft. Returns the clean fields, or the message to show. */
+function readFields(body: Record<string, unknown> | undefined): { fields: Fields } | { message: string } {
+    const title = text(body?.title).trim();
+    const rawForm = text(body?.form) || 'cyber';
+    const rawKind = text(body?.kind);
+    const excerpt = text(body?.excerpt).trim();
+
+    if (title.length < 1 || title.length > TITLE_MAX) return { message: `Judul harus 1 sampai ${TITLE_MAX} huruf.` };
+    if (!isForm(rawForm)) return { message: 'Bentuk karya tidak dikenal.' };
+    const form = rawForm;
+    const allowed = FORM_KINDS[form] as readonly string[];
+    if (rawKind && !allowed.includes(rawKind)) return { message: 'Jenis karya tidak cocok dengan bentuknya.' };
+    const kind = (rawKind as Kind | '');
+    if (excerpt.length > EXCERPT_MAX) return { message: `Kutipan pembuka paling banyak ${EXCERPT_MAX} huruf.` };
+
+    // Only Cyber Literature has a plain text; the other forms are made of nodes.
+    const bodyText = form === 'cyber' ? text(body?.body).replace(/\r\n/g, '\n') : '';
+    if (bodyText.length > BODY_MAX) return { message: `Naskah paling banyak ${BODY_MAX} huruf.` };
+    const read = readNodes(body?.nodes, form);
+    if ('message' in read) return { message: read.message };
+
+    return { fields: { title, form, kind, excerpt, body: bodyText, nodes: read.nodes, genres: [] } };
+}
+
+/** The manuscript with this id, if it is this writer's. Answers 404 itself otherwise. */
+async function ownSubmission(req: Request, res: Response, writerId: Types.ObjectId) {
+    const id = String(req.params.id);
+    const found = isValidObjectId(id) ? await Submission.findOne({ _id: id, author: writerId }) : null;
+    if (!found) res.status(404).json({ message: 'Naskah tidak ditemukan.' });
+    return found;
+}
+
+// The list: everything except the full text.
+submissionsRouter.get('/', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const list = await Submission.find({ author: writer._id }).select('-body -nodes').sort({ updatedAt: -1 }).lean();
+    res.json(list);
+});
+
+submissionsRouter.post('/', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const result = readFields(req.body);
+    if ('message' in result) return void res.status(400).json({ message: result.message });
+    const genres = await checkGenres(req.body?.genres);
+    if ('message' in genres) return void res.status(400).json({ message: genres.message });
+    const { kind, ...rest } = { ...result.fields, genres: genres.genres };
+    const created = await Submission.create({ ...rest, ...(kind ? { kind } : {}), author: writer._id });
+    res.status(201).json(created);
+});
+
+submissionsRouter.get('/:id', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (found) res.json(found);
+});
+
+// Only a draft (or a rejected manuscript) can be changed. Once it is sent, it stays as it was until the publisher answers.
+// A rejected manuscript keeps its status and the publisher's note until it is sent again.
+submissionsRouter.put('/:id', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (!found) return;
+    if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Naskah yang sudah dikirim tidak bisa diubah.' });
+    const result = readFields(req.body);
+    if ('message' in result) return void res.status(400).json({ message: result.message });
+    const genres = await checkGenres(req.body?.genres);
+    if ('message' in genres) return void res.status(400).json({ message: genres.message });
+    const { kind, ...rest } = { ...result.fields, genres: genres.genres };
+    found.set({ ...rest, kind: kind || undefined });
+    await found.save();
+    res.json(found);
+});
+
+// Sends the draft to the publisher (or sends a rejected manuscript again). It must be complete.
+submissionsRouter.post('/:id/submit', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (!found) return;
+    if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Naskah ini sudah dikirim.' });
+    if (!found.kind) return void res.status(400).json({ message: 'Pilih jenis karya sebelum mengirim.' });
+    if (!found.excerpt) return void res.status(400).json({ message: 'Tulis kutipan pembuka sebelum mengirim.' });
+    // Once the publisher has made a genre list, a work needs at least one genre.
+    if (found.genres.length === 0 && (await Genre.exists({}))) return void res.status(400).json({ message: 'Pilih sedikitnya satu genre sebelum mengirim.' });
+    if (found.form === 'cyber') {
+        if (found.body.trim().length < BODY_MIN_TO_SEND) {
+            return void res.status(400).json({ message: 'Naskah masih terlalu pendek untuk dikirim.' });
+        }
+    } else {
+        // A story made of parts must be complete: no empty part, no broken link, no dead end.
+        const nodes = found.toObject().nodes.map((node) => ({ id: node.id, text: node.text ?? '', choices: (node.choices ?? []).map((c) => ({ label: c.label ?? '', to: c.to ?? '' })), ...(node.ending ? { ending: node.ending } : {}) }));
+        const problems = findProblems(nodes, found.form);
+        if (problems.length > 0) {
+            const more = problems.length > 1 ? ` (dan ${problems.length - 1} masalah lain)` : '';
+            return void res.status(400).json({ message: `Cerita belum siap dikirim: ${problems[0]}${more}`, problems });
+        }
+    }
+    found.status = 'submitted';
+    found.submittedAt = new Date();
+    // The old answer belongs to the old version; the publisher gives a new one.
+    found.reviewNote = '';
+    await found.save();
+    res.json(found);
+});
+
+// ---- The cover picture (free for every writer) ----
+// The page sends the picture itself as the request body (Content-Type image/jpeg, image/png or image/webp). The server
+// checks the size against the publisher's limit (settings: coverMaxKb) and the real type from the file's first bytes, and
+// only then stores it at Cloudinary. A replaced or removed cover is deleted there too, so the storage does not fill up.
+const COVER_TYPES = Object.values(IMAGE_MIME);
+const HARD_CAP = '6mb';
+
+submissionsRouter.put('/:id/cover', express.raw({ type: COVER_TYPES, limit: HARD_CAP }), async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (!found) return;
+    if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Sampul naskah yang sudah dikirim tidak bisa diubah.' });
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) return void res.status(415).json({ message: 'Kirim gambar JPEG, PNG, atau WebP.' });
+    const maxKb = (await getSettings()).coverMaxKb ?? 700;
+    if (req.body.length > maxKb * 1024) return void res.status(413).json({ message: `Gambar terlalu besar. Paling besar ${maxKb} KB.` });
+    const kind = sniffImage(req.body);
+    if (!kind || IMAGE_MIME[kind] !== req.headers['content-type']) return void res.status(415).json({ message: 'Berkas ini bukan gambar JPEG, PNG, atau WebP yang sah.' });
+    if (!cloudinaryReady()) return void res.status(503).json({ message: 'Penyimpanan gambar belum diatur oleh penerbit.' });
+
+    const stored = await uploadImage(req.body, kind, newPublicId('newlitera/covers', String(found._id)));
+    if (!stored) return void res.status(502).json({ message: 'Gambar tidak bisa disimpan sekarang. Coba lagi sebentar lagi.' });
+    const old = found.cover?.publicId;
+    found.set('cover', stored);
+    await found.save();
+    if (old) void destroyImage(old);
+    res.json(found.cover);
+});
+
+submissionsRouter.delete('/:id/cover', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (!found) return;
+    if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Sampul naskah yang sudah dikirim tidak bisa diubah.' });
+    const old = found.cover?.publicId;
+    found.set('cover', undefined);
+    await found.save();
+    if (old) void destroyImage(old);
+    res.json({ ok: true });
+});
+
+// Only a draft (or a rejected manuscript) can be deleted.
+submissionsRouter.delete('/:id', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (!found) return;
+    if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Naskah yang sudah dikirim tidak bisa dihapus.' });
+    const cover = found.cover?.publicId;
+    await found.deleteOne();
+    if (cover) void destroyImage(cover);
+    res.json({ ok: true });
+});

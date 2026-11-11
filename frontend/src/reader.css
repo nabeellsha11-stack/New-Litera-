@@ -1,0 +1,519 @@
+/* The reader page: a quiet sheet of paper for one text. Colours come from the site tokens, so
+   night mode needs no extra rules. The text size is set with --size (see ReaderPage.tsx). */
+.reader {
+  /* The colour of the twig in the top bar: dark wood on paper, pale wood at night. */
+  --wood: #5b4630;
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.reader__bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px var(--gutter);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--rule);
+}
+
+.reader__back {
+  font-size: 0.8125rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.reader__back:hover {
+  color: var(--green-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.reader__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reader__size {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.reader__size small {
+  position: relative;
+  top: -0.3em;
+  margin-left: 1px;
+  font-size: 0.65em;
+}
+
+/* Announced to a screen reader when the text size changes; not drawn. */
+.reader__sizelive {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.reader__size:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* How far through the text the reader is: a wooden twig that grows to the right along the bar's lower edge. The stem is drawn
+   up to --read (0 to 1, set by ReaderPage.tsx or Pager.tsx), each small piece (shoot, bud, knot, thorn, node, tendril)
+   appears once the reader has passed it, and a gold bud sits at the tip. It is all drawn from --read in CSS, so
+   scrolling never re-renders the page. The shape of the twig is different for every work (lib/twig.ts). */
+.reader__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -17px;
+  height: 34px;
+  color: var(--wood);
+  pointer-events: none;
+  /* Cut at the sides only, so a piece cannot make the page wider than the screen. */
+  clip-path: inset(-40px 0 -40px 0);
+}
+
+.twig__stem {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Only the part the reader has reached is shown. */
+  clip-path: inset(0 calc((1 - var(--read, 0)) * 100%) 0 0);
+}
+
+.twig__piece {
+  --grow: clamp(0, calc((var(--read, 0) - var(--at, 0)) * 40), 1);
+  position: absolute;
+  top: calc(50% + var(--dy, 0px));
+  left: calc(var(--at, 0) * (100% - 44px));
+  width: 1px;
+  height: 1px;
+  opacity: var(--grow);
+  transform: rotate(var(--rot, 0deg)) scale(calc(var(--s, 1) * 1.15 * var(--grow)));
+  transform-origin: 0 0;
+}
+
+.twig__piece svg,
+.twig__tip svg {
+  display: block;
+  overflow: visible;
+}
+
+/* On a narrow screen only every other piece is drawn, so the twig does not get crowded. */
+@media (max-width: 520px) {
+  .twig__piece:nth-of-type(even) {
+    display: none;
+  }
+}
+
+.twig__tip {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--read, 0) * (100% - 44px));
+  width: 1px;
+  height: 1px;
+  color: var(--wood);
+  transform: rotate(-10deg);
+  transform-origin: 0 0;
+}
+
+.reader__main {
+  padding: clamp(40px, 8vw, 96px) var(--gutter) var(--section-gap);
+}
+
+.reader__article {
+  max-width: 38rem;
+  margin: 0 auto;
+}
+
+.reader__kind {
+  font-size: 0.8125rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.reader__article h1 {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.reader__author {
+  margin-top: 14px;
+  font-style: italic;
+  color: var(--muted);
+  font-size: var(--step-lead);
+}
+
+.reader__rule {
+  margin: 32px 0 40px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+/* The text itself. */
+.reader__text {
+  font-size: calc(var(--step-body) * var(--size, 1));
+  line-height: 1.85;
+  hyphens: auto;
+}
+
+.reader__text p + p {
+  margin-top: 1.5em;
+}
+
+/* Stories: paragraphs with a first-line indent, and a large first letter. */
+.reader__text--prose p + p {
+  margin-top: 0;
+  text-indent: 1.6em;
+}
+
+.reader__text--prose:not(.story__node) p:first-child::first-letter {
+  float: left;
+  margin: 0.06em 0.1em 0 0;
+  font-family: var(--font-display);
+  font-size: 3.6em;
+  line-height: 0.8;
+  color: var(--green);
+}
+
+/* Poems: lines stay as the poet broke them; a blank line is a new stanza. */
+.reader__text--poem p {
+  white-space: pre-line;
+  hyphens: none;
+}
+
+.reader__end {
+  margin-top: clamp(48px, 7vw, 88px);
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+
+/* The note inside a work (for a work with no full text yet) is text to read, so it follows the text size too. */
+.reader__article .reader__note {
+  font-size: calc(var(--step-body) * var(--size, 1));
+}
+
+/* Messages: loading, not found, the note for forms that have no reader yet. */
+.reader__note {
+  max-width: 38rem;
+  margin: 0 auto;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  font-size: var(--step-body);
+  color: var(--muted);
+}
+
+.reader__note h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.reader__excerpt {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: calc(var(--step-lead) * var(--size, 1));
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader__progress {
+    transition: none;
+  }
+}
+
+/* Hypertext and Interactive Fiction: one node at a time. */
+.story__node {
+  min-height: 9em;
+}
+
+/* A link inside the words: underlined in the ink colour; followed links turn quieter. */
+.hlink {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  font: inherit;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.hlink:hover {
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+.hlink[data-seen] {
+  color: var(--muted);
+  border-bottom-style: dotted;
+}
+
+.hlink:focus-visible,
+.choice:focus-visible,
+.story__step:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+/* Choices: each one a button with a thin rule, like a line on a form. */
+.story__choices {
+  display: grid;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.choice {
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--green);
+  background: color-mix(in srgb, var(--paper) 60%, transparent);
+  font: inherit;
+  font-size: calc(var(--step-body) * var(--size, 1));
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.choice:hover {
+  background: color-mix(in srgb, var(--gold) 20%, var(--paper));
+  border-color: var(--green);
+}
+
+.story__ending {
+  margin-top: 36px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-display);
+  font-size: calc(var(--step-lead) * var(--size, 1));
+  font-style: italic;
+}
+
+.story__ending span {
+  margin-right: 8px;
+  font-family: var(--font);
+  font-size: 0.8125rem;
+  font-style: normal;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.story__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 40px;
+}
+
+.story__step {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.story__step:disabled {
+  opacity: 0.35;
+  border-bottom-color: transparent;
+  cursor: default;
+}
+
+.story__count {
+  margin-left: auto;
+  font-size: var(--step-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A new node fades in, quietly. Nothing moves across the words. */
+@media (prefers-reduced-motion: no-preference) {
+  .story__node {
+    animation: story-in 0.4s ease both;
+  }
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The mode button in the bar. */
+.reader__mode {
+  margin-right: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.reader__mode[aria-pressed='true'] {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+
+.reader__mode:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+/* Page mode: the text is cut into pages as tall as the window, and one page shows at a time.
+   The pages are columns side by side; Pager.tsx moves them. */
+.reader--paged .reader__main {
+  padding-top: 20px;
+  padding-bottom: 12px;
+}
+
+.pager {
+  height: calc(100svh - 11rem);
+  min-height: 18rem;
+  overflow: hidden;
+  /* `clip` also stops the browser from scrolling the hidden pages into view by itself. */
+  overflow: clip;
+}
+
+.pager__flow {
+  position: relative;
+  height: 100%;
+  column-width: var(--pw, 20rem);
+  column-gap: 64px;
+  column-fill: auto;
+}
+
+.pager__flow h1,
+.pager__flow .reader__rule,
+.pager__flow .reader__end {
+  break-inside: avoid;
+}
+
+
+.pager__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.pager__count {
+  font-size: var(--step-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Narrow screens: the bar keeps only the arrow of the back link, so nothing is cut off. */
+@media (max-width: 520px) {
+  .reader__bar {
+    gap: 8px;
+  }
+
+  .reader__back {
+    font-size: 1.25rem;
+    letter-spacing: 0;
+  }
+
+  .reader__back-text {
+    display: none;
+  }
+
+  .reader__mode {
+    margin-right: 0;
+  }
+}
+
+/* ---- The ad before a work opens (AdGate.tsx) ---- */
+.adgate {
+  display: grid;
+  gap: 18px;
+  max-width: 34rem;
+  margin: clamp(32px, 8vw, 96px) auto;
+  padding: 0 var(--gutter);
+}
+
+.adgate__label {
+  justify-self: start;
+  padding: 2px 10px;
+  border: 1px solid var(--rule);
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.adgate h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.4rem + 2.5vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.adgate__text {
+  font-size: var(--step-lead);
+}
+
+.adgate__actions .btn {
+  border: 0;
+  font: inherit;
+  font-size: var(--step-body);
+  cursor: pointer;
+}
+
+.adgate__actions .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.adgate__note {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.adgate__note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:root[data-theme='dark'] .reader {
+  --wood: #cdb68c;
+}

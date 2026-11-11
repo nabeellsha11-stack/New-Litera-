@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useReveal } from '../hooks/useReveal'
+import { useSettings } from '../hooks/useSettings'
 import { About } from './About'
 import { FallingLeaves } from './FallingLeaves'
 import { Hero } from './Hero'
@@ -11,6 +12,9 @@ import { SiteHeader } from './SiteHeader'
 /** The home page. Its wrapper has the class "home" so the walk-in can zoom the whole page. */
 export function HomePage() {
   useReveal()
+  const settings = useSettings()
+  // The publisher can hide these two sections (page builder). Until the settings arrive, they show.
+  const theme = settings.status === 'ready' ? settings.settings.theme : null
 
   useEffect(() => {
     document.title = 'NewLitera: baca dan terbitkan cerpen dan puisi'
@@ -23,8 +27,8 @@ export function HomePage() {
       <main id="top">
         <Hero />
         <LibraryDoor />
-        <About />
-        <Invite />
+        {theme?.showInvite !== false && <Invite />}
+        {theme?.showAbout !== false && <About />}
       </main>
       <SiteFooter />
     </div>

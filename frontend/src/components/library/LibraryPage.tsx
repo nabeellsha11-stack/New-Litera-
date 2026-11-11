@@ -3,6 +3,7 @@ import type { Work } from '../../data/works'
 import { markLibraryReady } from '../../lib/enter'
 import { Link } from '../../lib/router'
 import { LibraryScene } from './LibraryScene'
+import { LogoMark } from '../Logo'
 import { ReadingCard } from './ReadingCard'
 
 /**
@@ -11,6 +12,7 @@ import { ReadingCard } from './ReadingCard'
  */
 export function LibraryPage() {
   const [query, setQuery] = useState('')
+  const [genre, setGenre] = useState('')
   const [selected, setSelected] = useState<Work | null>(null)
   const close = useCallback(() => setSelected(null), [])
 
@@ -26,14 +28,14 @@ export function LibraryPage() {
         interactive
         query={query}
         onQuery={setQuery}
+        genre={genre}
+        onGenre={setGenre}
         selectedId={selected?.id ?? null}
         onSelect={(work) => setSelected(work)}
       />
       <header className="lib-header">
         <Link to="/" className="lib-header__brand" aria-label="NewLitera, kembali ke beranda">
-          <span className="lib-header__n" aria-hidden="true">
-            N
-          </span>
+          <LogoMark className="lib-header__n" />
           NewLitera
         </Link>
         <Link to="/" className="lib-header__exit">

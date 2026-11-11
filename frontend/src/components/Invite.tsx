@@ -1,7 +1,8 @@
 import { Botanical } from '../art/Botanical'
 import { stagger } from '../hooks/useReveal'
+import { Link } from '../lib/router'
 
-/** The closing call to writers. It comes last on purpose: the page starts with reading. */
+/** The call to writers (the Publikasi section). It sits after the library door, in menu order. */
 export function Invite() {
   return (
     <section className="invite" id="terbit" aria-labelledby="invite-title">
@@ -22,9 +23,9 @@ export function Invite() {
           Biarkan kata-katamu menemukan pembacanya. Karya teks biasa terbit gratis, dan fitur premium hanya dibayar
           setelah naskahmu diterima.
         </p>
-        <a className="link-arrow" href="#masuk-penulis" data-reveal style={stagger(3)}>
+        <Link className="link-arrow" to="/publikasi" data-reveal style={stagger(3)}>
           Terbitkan karyamu <span aria-hidden="true">→</span>
-        </a>
+        </Link>
       </div>
     </section>
   )

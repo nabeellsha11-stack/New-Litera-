@@ -1,0 +1,89 @@
+/* The page numbers under a list (components/Paging.tsx). Colours come from the site tokens, so night mode needs no extra rules.
+   (Not ".pager": that name belongs to the page mode of the reader.) */
+.paging {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.paging__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+.paging__info {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.paging__per {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.paging__per select {
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.paging__nums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.paging__btn {
+  min-width: 42px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+
+.paging__btn:hover:not(:disabled) {
+  border-color: var(--green);
+}
+
+.paging__btn[aria-current='page'] {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+
+.paging__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.paging__btn:focus-visible,
+.paging__per select:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.paging__gap {
+  padding: 0 4px;
+  color: var(--muted);
+}

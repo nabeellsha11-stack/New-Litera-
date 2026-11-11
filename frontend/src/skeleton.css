@@ -1,0 +1,95 @@
+/* Placeholders for what is still loading: a grey shape that shimmers until the real thing arrives. Colours come from the site
+   tokens, so night mode needs no extra rules. The shimmer stops for a visitor who asked for less motion, and at the publisher's
+   "still" level (page builder). */
+.skeleton,
+.coverimg:not([data-loaded]) {
+  /* The text colour thinned out over the page colour: a soft grey on paper, a soft light grey at night. */
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ink) 10%, var(--bg)) 30%, color-mix(in srgb, var(--ink) 4%, var(--bg)) 50%, color-mix(in srgb, var(--ink) 10%, var(--bg)) 70%);
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .coverimg:not([data-loaded]) {
+    animation: none;
+  }
+}
+
+html[data-motion='none'] .skeleton,
+html[data-motion='none'] .coverimg:not([data-loaded]) {
+  animation: none;
+}
+
+/* A picture that fades in when it has arrived. Until then the box shimmers (see above). */
+.coverimg {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  background-color: color-mix(in srgb, var(--ink) 8%, var(--bg));
+}
+
+.coverimg img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.coverimg[data-loaded] img {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverimg img {
+    transition: none;
+  }
+}
+
+/* Read aloud, not drawn: tells a screen reader that a list is loading. */
+.skeleton__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skeleton__line {
+  display: block;
+  height: 0.95em;
+  border-radius: 3px;
+}
+
+.skeleton__cover {
+  display: block;
+  aspect-ratio: 2 / 3;
+  border: 1px solid var(--rule);
+}
+
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 84px;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 16px 0;
+}
+
+.skeleton-row > .skeleton__cover {
+  grid-row: 1 / span 2;
+}

@@ -1,32 +1,36 @@
-import { Botanical } from '../art/Botanical'
+import { LogoMark } from './Logo'
+import { Link } from '../lib/router'
 
 // Credits follow the licences recorded in src/assets/photos/credits.json.
 // No found picture is on the page right now (the hero is the user's own artwork); the
 // library page will bring credits back.
 const credits: { title: string; by: string; href: string }[] = []
 
-const links = ['Beranda', 'Perpustakaan', 'Publikasi', 'Tentang', 'Kontak']
+const links = [
+  { label: 'Beranda', to: '/' },
+  { label: 'Perpustakaan', to: '/perpustakaan' },
+  { label: 'Publikasi', to: '/publikasi' },
+  { label: 'Tentang', to: '/tentang' },
+  { label: 'Kontak', to: '/kontak' },
+]
 
-// TODO(kanzul): the social links need the real account addresses; the footer links need their pages.
+// TODO(kanzul): the social links need the real account addresses.
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <Botanical variant="edge" seed={21} flowers={false} className="site-footer__leaf" />
       <div className="site-footer__row">
-        <a className="wordmark" href="#top" aria-label="NewLitera, ke awal halaman">
-          <span className="wordmark__n" aria-hidden="true">
-            N
-          </span>
+        <Link className="wordmark" to="/" aria-label="NewLitera, ke beranda">
+          <LogoMark className="wordmark__n" />
           <span className="wordmark__stack">
             <span className="wordmark__name">NewLitera</span>
             <span className="wordmark__tag">Read. Write. Publish.</span>
           </span>
-        </a>
+        </Link>
         <nav className="site-footer__nav" aria-label="Tautan bawah">
-          {links.map((label) => (
-            <a key={label} href={`#${label.toLowerCase()}`}>
-              {label}
-            </a>
+          {links.map((link) => (
+            <Link key={link.label} to={link.to}>
+              {link.label}
+            </Link>
           ))}
         </nav>
         <div className="social">
@@ -51,7 +55,9 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="site-footer__bottom">
-        <p>© 2026 NewLitera. Hak cipta dilindungi.</p>
+        <p>
+          © 2026 NewLitera. Hak cipta dilindungi. · <Link to="/syarat">Syarat</Link> · <Link to="/privasi">Privasi</Link>
+        </p>
         <p className="site-footer__motto">Ruang untuk Kata, Cerita, dan Imajinasi.</p>
       </div>
       {credits.length > 0 && (

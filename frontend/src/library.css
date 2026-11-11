@@ -475,9 +475,7 @@ button.spine:focus-visible {
 }
 
 .lib-header__n {
-  font-size: 2.4rem;
-  font-weight: 700;
-  line-height: 0.9;
+  width: 3rem;
 }
 
 .lib-header__exit {
@@ -619,4 +617,40 @@ button.spine:focus-visible {
   .spine {
     transition: none;
   }
+}
+
+/* The genre filter in the card catalogue: a small drop-down in the same ink as the search line. */
+.catalogue__select {
+  min-width: 120px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(60, 40, 8, 0.55);
+  background: transparent;
+  color: #2a1a08;
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.catalogue__select:focus-visible {
+  outline: 2px solid #123524;
+  outline-offset: 2px;
+}
+
+.catalogue__select option {
+  background: var(--paper);
+  color: #2a1a08;
+}
+
+/* The link from the card catalogue to the list of all works (the shelves hold only the most read). */
+.catalogue__more {
+  margin-left: auto;
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: #2a1a08;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.catalogue__more:hover {
+  color: #123524;
 }

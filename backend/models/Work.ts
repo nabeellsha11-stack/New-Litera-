@@ -1,0 +1,51 @@
+import { InferSchemaType, model, Schema } from 'mongoose';
+
+// Same values as `Form` and `Kind` in frontend/src/data/works.ts.
+export const FORMS = ['cyber', 'hypertext', 'interactive'] as const;
+export const KINDS = ['puisi', 'cerpen', 'hyperfiction', 'hyperpoetry', 'interaktif'] as const;
+export type Form = (typeof FORMS)[number];
+export type Kind = (typeof KINDS)[number];
+
+// One part of a Hypertext or Interactive Fiction work. The first node is where reading starts.
+// - `text`: the words. A link inside the words is written [[what the reader sees|id of the next node]].
+// - `choices`: buttons below the text (Interactive Fiction): the label and the id of the next node.
+// - `ending`: set on a node that ends the story; it is the name of that ending.
+const nodeSchema = new Schema(
+    {
+        id: { type: String, required: true, trim: true },
+        text: { type: String, required: true },
+        choices: { type: [{ _id: false, label: { type: String, required: true }, to: { type: String, required: true } }], default: [] },
+        ending: { type: String, trim: true },
+    },
+    { _id: false },
+);
+
+// TODO(kanzul): `author` is plain text for now. It becomes a reference to a writer account
+// once the login method is decided. `genres` are slugs of models/Genre.ts.
+const workSchema = new Schema(
+    {
+        slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
+        title: { type: String, required: true, trim: true },
+        author: { type: String, required: true, trim: true },
+        form: { type: String, enum: FORMS, required: true },
+        kind: { type: String, enum: KINDS, required: true },
+        genres: { type: [String], default: [] },
+        // The cover picture, stored at Cloudinary (see lib/cloudinary.ts). The writer adds it; it is free.
+        cover: { url: { type: String }, publicId: { type: String }, width: { type: Number }, height: { type: Number } },
+        // How many times it was opened (once per visitor per half hour), and the readers' rating (kept up to date by routes/engage.ts).
+        reads: { type: Number, default: 0 },
+        ratingAvg: { type: Number, default: 0 },
+        ratingCount: { type: Number, default: 0 },
+        excerpt: { type: String, required: true, trim: true },
+        // Plain text for Cyber Literature. Hypertext and Interactive Fiction use `nodes` instead.
+        body: { type: String, default: '' },
+        // The parts of a Hypertext or Interactive Fiction work (empty for Cyber Literature).
+        nodes: { type: [nodeSchema], default: [] },
+        // Only `published` works are shown to readers. The publisher can take a work down (`unpublished`) and put it back.
+        status: { type: String, enum: ['draft', 'published', 'unpublished'], default: 'draft' },
+    },
+    { timestamps: true },
+);
+
+export type WorkDoc = InferSchemaType<typeof workSchema>;
+export const Work = model('Work', workSchema);

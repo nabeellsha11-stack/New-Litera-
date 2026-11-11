@@ -5,6 +5,13 @@
 export type Form = 'cyber' | 'hypertext' | 'interactive'
 export type Kind = 'puisi' | 'cerpen' | 'hyperfiction' | 'hyperpoetry' | 'interaktif'
 
+/** A cover picture stored at Cloudinary. */
+export interface Cover {
+  url: string
+  width: number
+  height: number
+}
+
 export interface Work {
   id: string
   title: string
@@ -12,6 +19,13 @@ export interface Work {
   form: Form
   kind: Kind
   excerpt: string
+  /** Slugs of the genre list (backend/models/Genre.ts). The sample works have none. */
+  genres?: string[]
+  cover?: Cover
+  /** How many times it was opened, and the readers' rating (the sample works have none). */
+  reads?: number
+  ratingAvg?: number
+  ratingCount?: number
 }
 
 export const WORKS: Work[] = [

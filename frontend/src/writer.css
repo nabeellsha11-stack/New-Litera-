@@ -1,0 +1,816 @@
+/* The writer's pages: the same paper and ink as the rest of the site. Colours come from the
+   tokens, so night mode needs no extra rules. */
+.writer {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.writer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--rule);
+}
+
+.writer__who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.writer__name {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.writer__main {
+  width: min(100%, 52rem);
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 72px) var(--gutter) var(--section-gap);
+  display: grid;
+  gap: 20px;
+}
+
+.writer__main--wide {
+  width: min(100%, 46rem);
+}
+
+.writer__main h1,
+.writer__note h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.08;
+}
+
+.writer__kind {
+  font-size: 0.8125rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.writer__lead {
+  max-width: 40rem;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.writer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.writer__note {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  color: var(--muted);
+}
+
+.writer__note h1 {
+  color: var(--ink);
+}
+
+.writer .btn {
+  border: 0;
+  font: inherit;
+  font-size: var(--step-body);
+  cursor: pointer;
+}
+
+.writer .btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.writer__link {
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.writer__link--quiet {
+  border-bottom-color: transparent;
+  color: var(--muted);
+}
+
+.writer__link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The list of manuscripts: thin rules, one row each, like lines in a ledger. */
+.writer__list {
+  display: grid;
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.writer__list li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.writer__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  padding: 16px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.writer__row:hover .writer__title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.writer__title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.writer__meta {
+  grid-column: 1;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.writer__chip {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  padding: 4px 12px;
+  border: 1px solid var(--rule);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.writer__chip--submitted,
+.writer__chip--in_review {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.writer__chip--accepted,
+.writer__chip--published {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+
+.writer__chip--rejected {
+  border-color: #a23a2a;
+  color: #a23a2a;
+}
+
+.writer__review {
+  padding: 0 0 14px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.writer__empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 32px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+/* The manuscript form. */
+.writer__form {
+  display: grid;
+  gap: 22px;
+}
+
+.writer__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 18px;
+}
+
+.writer label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.writer input,
+.writer select,
+.writer textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  font: inherit;
+  font-size: 1.125rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.writer input,
+.writer select {
+  height: 3.4rem;
+}
+
+.writer textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.writer__body {
+  min-height: 50vh;
+  font-size: 1.1875rem;
+}
+
+.writer input:disabled,
+.writer select:disabled,
+.writer textarea:disabled {
+  opacity: 0.75;
+  background: transparent;
+}
+
+.writer input:focus-visible,
+.writer select:focus-visible,
+.writer textarea:focus-visible,
+.writer__link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.writer small {
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.writer__banner {
+  padding: 14px 16px;
+  border: 1px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+}
+
+.writer__banner p {
+  margin-top: 6px;
+}
+
+.writer__error {
+  padding: 10px 14px;
+  border-left: 3px solid #a23a2a;
+  background: color-mix(in srgb, #a23a2a 12%, transparent);
+}
+
+.writer__notice {
+  color: var(--green);
+  font-style: italic;
+}
+
+.writer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+}
+
+.writer__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+@media (max-width: 560px) {
+  .writer__pair {
+    grid-template-columns: 1fr;
+  }
+
+  .writer__name {
+    display: none;
+  }
+}
+
+/* The publisher's groups of manuscripts: the same Masuk/Daftar buttons as the login page, but four of them. */
+.writer__tabs {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+/* The manuscript text on the review page: the reader's styles, without the reader's page around it. */
+.review__text {
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The node editor: one card for each part of the story. */
+.nodes {
+  display: grid;
+  gap: 20px;
+}
+
+.nodes__help {
+  color: var(--muted);
+}
+
+.nodes__problems {
+  padding: 12px 16px;
+  border: 1px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+}
+
+.nodes__problems summary {
+  cursor: pointer;
+}
+
+.nodes__problems ul {
+  margin-top: 8px;
+  padding-left: 1.2em;
+  list-style: disc;
+  color: var(--muted);
+}
+
+.node {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 50%, transparent);
+  min-width: 0;
+}
+
+.node legend {
+  padding: 0 8px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.node__label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.node__choices {
+  display: grid;
+  gap: 10px;
+}
+
+.node__choice {
+  display: grid;
+  grid-template-columns: 1fr minmax(8rem, 12rem) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.node__choice input,
+.node__choice select {
+  height: 3rem;
+  font-size: 1rem;
+}
+
+.node__insert select {
+  max-width: 20rem;
+}
+
+.node__end {
+  display: grid;
+  gap: 10px;
+}
+
+.writer .node__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.writer .node__check input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--green);
+}
+
+.node__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.nodes__preview {
+  padding: 20px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+@media (max-width: 560px) {
+  .node__choice {
+    grid-template-columns: 1fr;
+  }
+
+  .node__choice .writer__link,
+  .node__choices > .writer__link {
+    justify-self: start;
+  }
+}
+
+/* ---- The publisher's menu (under the bar of the publisher's pages) ---- */
+.writer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  padding: 10px var(--gutter);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.writer__nav a {
+  padding: 4px 0;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.writer__nav a[aria-current='page'],
+.writer__nav a:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.writer__chip--paid {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+
+.writer__chip--unpublished {
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
+/* ---- Genre chips (pick up to three) ---- */
+.genres {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.genres legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.genres__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.genres__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.genres__chip:has(input:checked) {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+
+.genres__chip:has(input:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.genres__chip:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.genres__chip {
+  position: relative;
+}
+
+.genres__chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ---- Small forms and tables of the publisher's settings pages ---- */
+.settings {
+  display: grid;
+  gap: 32px;
+}
+
+.settings fieldset {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.settings legend {
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+}
+
+.settings label,
+.fieldrow label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.settings input[type='text'],
+.settings input[type='number'],
+.settings input[type='url'],
+.settings textarea,
+.fieldrow input[type='text'],
+.fieldrow input[type='number'] {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.settings input:focus-visible,
+.settings textarea:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.settings small,
+.fieldrow small {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.settings .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.fieldrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 14px;
+}
+
+.adbox {
+  padding: 16px 18px;
+  border: 1px dashed var(--rule);
+  background: var(--bg);
+}
+
+.adbox__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Checkboxes and radio buttons in the settings pages: a normal size, next to their text. */
+.settings label,
+.fieldrow label {
+  align-content: start;
+}
+
+.settings .check {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 10px;
+  width: auto;
+}
+
+.settings input[type='checkbox'],
+.settings input[type='radio'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.2rem;
+  padding: 0;
+  accent-color: var(--green);
+}
+
+.settings .fieldrow input[type='color'] {
+  width: 52px;
+  padding: 2px;
+}
+
+/* ---- The cover picture field in the manuscript editor ---- */
+.coverfield {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.coverfield legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.coverfield__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.coverfield__img,
+.coverfield__none {
+  width: 120px;
+  height: 180px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  object-fit: cover;
+}
+
+.coverfield__none {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.coverfield__side {
+  display: grid;
+  gap: 10px;
+  flex: 1;
+  min-width: 14rem;
+  justify-items: start;
+}
+
+.coverfield__side small {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* The cover picture button: the site's own button in front of a hidden file input (the browser's file button is in English and
+   ignores the site's fonts). The input stays in the page, so the keyboard and screen readers still reach it. */
+.coverfield .coverfield__pick {
+  position: relative;
+  cursor: pointer;
+  /* A label in a writer's form is small, spaced capitals in the muted colour; this one is a button. */
+  color: var(--on-green);
+  font-family: var(--font);
+  font-size: var(--step-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.coverfield .coverfield__file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  /* Only the label is seen; a click on it reaches this input. */
+  font-size: 0;
+}
+
+.coverfield .coverfield__pick:has(input:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.coverfield .coverfield__pick[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.coverfield .coverfield__pick[aria-disabled='true'] .coverfield__file {
+  cursor: default;
+}
+
+/* A row with a small cover on its left (the writer's list, the publisher's lists). */
+.writer__row--thumb {
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+}
+
+.writer__row--thumb .writer__thumb {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+}
+
+.writer__row--thumb .writer__title,
+.writer__row--thumb .writer__meta {
+  grid-column: 2;
+}
+
+.writer__row--thumb .writer__chip {
+  grid-column: 3;
+}
+
+/* The top of the review page and of the publisher's work editor: the cover next to the title. */
+.review__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  align-items: flex-start;
+}
+
+.review__cover {
+  width: 8.5rem;
+  flex: none;
+}
+
+.review__cover small {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.review__title {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 14rem;
+}

@@ -5,7 +5,11 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "tsx watch server.ts"
+    "dev": "tsx watch server.ts",
+    "setup": "tsx scripts/setupDb.ts && tsx seed.ts",
+    "setup-db": "tsx scripts/setupDb.ts",
+    "seed": "tsx seed.ts",
+    "make-publisher": "tsx scripts/makePublisher.ts"
   },
   "keywords": [],
   "author": "",

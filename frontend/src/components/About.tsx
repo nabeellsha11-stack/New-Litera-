@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { stagger } from '../hooks/useReveal'
+import { Link } from '../lib/router'
 import { MagicBook } from './MagicBook'
 import { SparkleField } from './SparkleField'
 
@@ -65,10 +66,9 @@ export function About() {
               NewLitera adalah jembatan ajaib antara penulis dan pembaca: ruang yang aman, profesional, dan penuh
               cahaya bagi setiap karya.
             </p>
-            {/* TODO(kanzul): link to the About page once it exists. */}
-            <a className="link-arrow" href="#tentang" data-reveal style={stagger(4)}>
+            <Link className="link-arrow" to="/tentang" data-reveal style={stagger(4)}>
               Pelajari lebih lanjut <span aria-hidden="true">→</span>
-            </a>
+            </Link>
           </div>
           <div className="about__book">
             <MagicBook open={open} />

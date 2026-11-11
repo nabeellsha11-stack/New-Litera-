@@ -76,10 +76,7 @@
 }
 
 .wordmark__n {
-  font-family: var(--font-display);
-  font-size: 3rem;
-  font-weight: 700;
-  line-height: 0.9;
+  width: 3.4rem;
 }
 
 .wordmark__name {
@@ -176,6 +173,26 @@
   text-decoration: underline;
 }
 
+.menu__user {
+  padding: 12px 0 4px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.menu__out {
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu__out:hover {
+  text-decoration: underline;
+}
+
 .menu__nav {
   display: none;
 }
@@ -200,7 +217,7 @@
   }
 
   .wordmark__n {
-    font-size: 2.5rem;
+    width: 3rem;
   }
 }
 
@@ -1305,15 +1322,6 @@
   color: var(--muted);
 }
 
-.site-footer__leaf {
-  position: absolute;
-  right: -70px;
-  bottom: -120px;
-  width: 210px;
-  transform: rotate(-35deg);
-  pointer-events: none;
-}
-
 @media (max-width: 900px) {
   .site-footer__row {
     grid-template-columns: 1fr;
@@ -1407,4 +1415,42 @@
   .caret {
     display: none;
   }
+}
+
+/* ---------- The motion level the publisher chose (page builder: /penerbit/halaman) ----------
+   Only decoration is removed here: the falling leaves, the shimmer on the main button and the twinkling sparkles.
+   The drawing of the headline and the opening book are content, and a visitor's own "reduce motion" setting
+   already handles those. "none" also turns off the fade between pages (see navigate() in lib/router.tsx). */
+html[data-motion='quiet'] .falling-leaves,
+html[data-motion='none'] .falling-leaves,
+html[data-motion='quiet'] .sparkle,
+html[data-motion='none'] .sparkle {
+  display: none;
+}
+
+html[data-motion='quiet'] .btn--shimmer::after,
+html[data-motion='none'] .btn--shimmer::after {
+  display: none;
+}
+
+/* The reader's links in the menu (Rekomendasi, Comfy Read). Unlike .menu__nav they show on wide screens too. */
+.menu__extra {
+  display: grid;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* ---------- The logo (components/Logo.tsx) ----------
+   One drawing on every page, from the header to the library and the reader's side menu. */
+.logomark {
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 76 / 82;
+  line-height: 0;
+}
+
+.logomark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
