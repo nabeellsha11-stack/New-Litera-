@@ -4,6 +4,7 @@ import { cloudinaryReady, destroyImage, IMAGE_MIME, newPublicId, sniffImage, upl
 import { checkGenres } from '../lib/genres';
 import { findProblems, FORM_KINDS, readNodes, type NodeInput } from '../lib/nodes';
 import { requireWriter } from '../lib/session';
+import { withWorkStatus } from '../lib/workStatus';
 import { getSettings } from '../lib/settings';
 import { Genre } from '../models/Genre';
 import { Submission } from '../models/Submission';
@@ -71,7 +72,7 @@ submissionsRouter.get('/', async (req: Request, res: Response) => {
     const writer = await requireWriter(req, res);
     if (!writer) return;
     const list = await Submission.find({ author: writer._id }).select('-body -nodes').sort({ updatedAt: -1 }).lean();
-    res.json(list);
+    res.json(await withWorkStatus(list));
 });
 
 submissionsRouter.post('/', async (req: Request, res: Response) => {
@@ -90,7 +91,7 @@ submissionsRouter.get('/:id', async (req: Request, res: Response) => {
     const writer = await requireWriter(req, res);
     if (!writer) return;
     const found = await ownSubmission(req, res, writer._id);
-    if (found) res.json(found);
+    if (found) res.json((await withWorkStatus([found.toObject()]))[0]);
 });
 
 // Only a draft (or a rejected manuscript) can be changed. Once it is sent, it stays as it was until the publisher answers.

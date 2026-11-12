@@ -25,6 +25,8 @@ export interface Submission {
   submittedAt?: string
   /** Set once published: the address of the work in the library. */
   workSlug?: string
+  /** Only for a published manuscript: the work's own status now. The publisher can take it down (`unpublished`) and put it back. */
+  workStatus?: 'published' | 'unpublished' | 'draft'
 }
 
 export const STATUS_LABEL: Record<SubmissionStatus, string> = {
@@ -36,6 +38,13 @@ export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   rejected: 'Ditolak',
   published: 'Terbit',
 }
+
+/** What to show for a manuscript: a published one whose work was taken down is "Diturunkan", not "Terbit". */
+export type ShownStatus = SubmissionStatus | 'unpublished'
+export const shownStatus = (item: Pick<Submission, 'status' | 'workStatus'>): ShownStatus =>
+  item.status === 'published' && item.workStatus === 'unpublished' ? 'unpublished' : item.status
+
+export const SHOWN_LABEL: Record<ShownStatus, string> = { ...STATUS_LABEL, unpublished: 'Diturunkan' }
 
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
-import { formatDate, KIND_LABEL, STATUS_LABEL, type Submission, type SubmissionStatus } from '../../lib/submissions'
+import { formatDate, KIND_LABEL, SHOWN_LABEL, shownStatus, type Submission, type SubmissionStatus } from '../../lib/submissions'
 import { usePaging } from '../../hooks/usePaging'
 import { Cover } from '../Cover'
 import { Paging } from '../Paging'
@@ -86,7 +86,7 @@ export function ReviewList() {
                   oleh {item.author?.name ?? 'penulis'} · {item.kind ? KIND_LABEL[item.kind] : ''}
                   {item.submittedAt ? ` · dikirim ${formatDate(item.submittedAt)}` : ''}
                 </span>
-                <span className={`writer__chip writer__chip--${item.status}`}>{STATUS_LABEL[item.status]}</span>
+                <span className={`writer__chip writer__chip--${shownStatus(item)}`}>{SHOWN_LABEL[shownStatus(item)]}</span>
               </Link>
             </li>
           ))}

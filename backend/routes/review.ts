@@ -4,6 +4,7 @@ import { needsPayment } from '../lib/premium';
 import { requirePublisher } from '../lib/session';
 import { getSettings } from '../lib/settings';
 import { slugify } from '../lib/slug';
+import { withWorkStatus } from '../lib/workStatus';
 import { Submission, SUBMISSION_STATUSES } from '../models/Submission';
 import { Work } from '../models/Work';
 
@@ -41,7 +42,7 @@ reviewRouter.get('/', async (req: Request, res: Response) => {
         .populate('author', 'name')
         .sort({ submittedAt: -1 })
         .lean();
-    res.json(list);
+    res.json(await withWorkStatus(list));
 });
 
 // One manuscript with its full text and its writer.
@@ -51,7 +52,7 @@ reviewRouter.get('/:id', async (req: Request, res: Response) => {
     const id = String(req.params.id);
     const found = isValidObjectId(id) ? await Submission.findOne({ _id: id, status: { $in: SENT } }).populate('author', 'name email').lean() : null;
     if (!found) return void res.status(404).json({ message: 'Naskah tidak ditemukan.' });
-    res.json(found);
+    res.json((await withWorkStatus([found]))[0]);
 });
 
 // Moves a manuscript to a new status: in_review, accepted or rejected, with the publisher's note.

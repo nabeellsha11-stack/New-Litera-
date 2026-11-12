@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { api, type ApiResult } from '../../lib/api'
 import { Link } from '../../lib/router'
-import { formatDate, KIND_LABEL, STATUS_LABEL, type Submission } from '../../lib/submissions'
+import { formatDate, KIND_LABEL, SHOWN_LABEL, shownStatus, type Submission } from '../../lib/submissions'
 import { Cover } from '../Cover'
 import { SkeletonRows } from '../Skeleton'
 import { NodeReader } from '../reader/NodeReader'
@@ -108,7 +108,7 @@ export function ReviewPage({ id }: { id: string }) {
           </div>
 
           <p>
-            <span className={`writer__chip writer__chip--${item.status}`}>{STATUS_LABEL[item.status]}</span>
+            <span className={`writer__chip writer__chip--${shownStatus(item)}`}>{SHOWN_LABEL[shownStatus(item)]}</span>
             {item.submittedAt && <span className="writer__meta"> · dikirim {formatDate(item.submittedAt)}</span>}
           </p>
 
@@ -134,7 +134,10 @@ export function ReviewPage({ id }: { id: string }) {
           )}
 
           {item.reviewNote && !decidable && <p className="writer__banner">Catatan untuk penulis: {item.reviewNote}</p>}
-          {item.status === 'published' && item.workSlug && (
+          {item.status === 'published' && item.workStatus === 'unpublished' && (
+            <p className="writer__banner">Karya ini sudah diturunkan dari perpustakaan. Kamu bisa menerbitkannya lagi di halaman Karya.</p>
+          )}
+          {item.status === 'published' && item.workSlug && item.workStatus !== 'unpublished' && (
             <p>
               <Link to={`/baca/${encodeURIComponent(item.workSlug)}`} className="writer__link">
                 Lihat di perpustakaan →

@@ -12,6 +12,8 @@
 //        PORT=5001
 //      run:  npx tsx watch --env-file=test.env server.ts
 //   3. node docs/tools/api_test.mjs
+// The test changes the site settings (fee, Comfy Read prices, ad, look). It SAVES the real settings first, runs on the defaults, and
+// PUTS THE REAL SETTINGS BACK at the end. If it stops half way, the settings stay changed: check /penerbit/pengaturan afterwards.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +38,15 @@ async function signup(a, n, role) { const x = await a('POST', '/auth/register', 
 await signup(w, 'penulis', 'writer'); await signup(w2, 'penulis2', 'writer'); await signup(r, 'pembaca', 'reader'); await signup(r2, 'pembaca2', 'reader'); await signup(p, 'penerbit', 'reader');
 spawnSync('npm', ['run', 'make-publisher', '--', email('penerbit')], { cwd: BACKEND, encoding: 'utf8' });
 ok('publisher login', (await p('POST', '/auth/login', { email: email('penerbit'), password: PW, role: 'publisher' })).status === 200);
+
+// Save the real settings, then start from the defaults (the test below expects them). They are put back at the end.
+const keep = (await p('GET', '/settings')).data;
+const savedSettings = { premiumFee: keep.premiumFee ?? null, comfyPlans: keep.comfyPlans, ads: keep.ads, theme: keep.theme };
+await p('PUT', '/settings', {
+  premiumFee: null, comfyPlans: [{ months: 1, price: null }, { months: 2, price: null }, { months: 3, price: null }],
+  ads: { enabled: false, cooldownMinutes: 5, skipAfterSeconds: 5, title: '', text: '', href: '' },
+  theme: { accent: '', accentDark: '', gold: '', goldDark: '', motion: 'full', showInvite: true, showAbout: true },
+});
 
 // ---------- Settings ----------
 let x = await anon('GET', '/settings/public');
@@ -163,10 +174,14 @@ const hedit = { title: 'Uji Hypertext Premium', author: 'Uji Penulis', excerpt: 
 ok('catalog edit hypertext ok', (await p('PUT', `/catalog/${hyperSlug}`, hedit)).status === 200);
 ok('catalog edit hypertext with a broken link 400', (await p('PUT', `/catalog/${hyperSlug}`, { ...hedit, nodes: [{ ...hn[0], text: 'Tautan rusak [[ke mana|tidak-ada]]' }, hn[1]] })).status === 400);
 x = await p('POST', `/catalog/${cyberSlug}/unpublish`); ok('unpublish', x.status === 200 && x.data.status === 'unpublished');
+ok('writer list says the work was taken down', (await w('GET', '/submissions')).data.find((i) => i._id === cyberId)?.workStatus === 'unpublished');
+ok('writer one manuscript says it too', (await w('GET', `/submissions/${cyberId}`)).data.workStatus === 'unpublished');
+ok('publisher review list and page say it too', (await p('GET', '/review')).data.find((i) => i._id === cyberId)?.workStatus === 'unpublished' && (await p('GET', `/review/${cyberId}`)).data.workStatus === 'unpublished');
 ok('unpublished work is gone from the public list and reader', !(await anon('GET', '/works')).data.some((i) => i.slug === cyberSlug) && (await anon('GET', `/works/${cyberSlug}`)).status === 404);
 ok('catalog still lists it for the publisher', (await p('GET', '/catalog')).data.find((i) => i.slug === cyberSlug)?.status === 'unpublished');
 ok('unpublish twice 409', (await p('POST', `/catalog/${cyberSlug}/unpublish`)).status === 409);
 ok('republish', (await p('POST', `/catalog/${cyberSlug}/republish`)).status === 200 && (await anon('GET', `/works/${cyberSlug}`)).status === 200);
+ok('writer list says published again; a manuscript not published has no workStatus', (await w('GET', '/submissions')).data.find((i) => i._id === cyberId)?.workStatus === 'published' && !(await w('GET', '/submissions')).data.some((i) => i.status !== 'published' && 'workStatus' in i));
 
 // ---------- Reader data and recommendations ----------
 // A favorite is the reader's own choice and needs no consent; remembering what was read, and recommendations, do.
@@ -196,5 +211,7 @@ x = await p('GET', '/genres/usage'); ok('usage counts', x.data.find((g) => g.slu
 ok('genre delete: writer 403', (await w('DELETE', '/genres/uji-keluarga')).status === 403);
 ok('genre delete', (await p('DELETE', '/genres/uji-keluarga')).status === 200);
 x = await anon('GET', `/works/${cyberSlug}`); ok('deleted genre is taken off the work', !x.data.genres.includes('uji-keluarga'), JSON.stringify(x.data.genres));
+
+ok('the real settings are put back', (await p('PUT', '/settings', savedSettings)).status === 200);
 
 console.log(`\n${pass} passed, ${fail} failed`);

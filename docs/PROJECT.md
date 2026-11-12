@@ -216,6 +216,12 @@ mode (on the library's dark wood it is the cream/gold of that header). The brows
 writer's and publisher's bar, the library header and the reader's side menu. Leaves have no `id`s or `<defs>`, so several marks on one page do not clash. Checked in screenshots: header, library header, login page in night mode, and phone width. Not checked on a real phone or in a real browser tab strip.
 Standalone files of the logo: `public/logo.svg` (green `#123524`, for light backgrounds) and `public/logo-cream.svg` (cream `#e6e0cf`, for dark ones), made from the same paths. `public/icons.svg` (Vite's unused sprite) was deleted with Kanzul's OK.
 
+**Work taken down (2026-11-12):** a manuscript stays `published` in its own record, but the publisher can take the work down in the
+catalog. The writer's lists and pages and the publisher's review screens must not say "Terbit" then. `backend/lib/workStatus.ts`
+(`withWorkStatus`) adds `workStatus` (the work's own status) to published manuscripts in `GET /api/submissions`, `/api/submissions/:id`,
+`/api/review` and `/api/review/:id`; it is read live, never copied. The frontend (`shownStatus` and `SHOWN_LABEL` in `lib/submissions.ts`)
+shows "Diturunkan" (the grey chip), hides the "Baca di perpustakaan" link and says the publisher took it down.
+
 ### 5.5 Rejected or removed (do not bring back without asking)
 
 - The "catalogue card" concept and the bright green.
@@ -890,9 +896,13 @@ npx vite preview --port 4173 &        # then stop with: kill $(lsof -ti:4173)
 
 - **Covers, ratings, comments test:** `docs/tools/engage_test.mjs` (its own Cloudinary stand-in on port 5996); `docs/tools/fake_cloudinary.mjs`
   serves the pictures back so covers show in a browser. Also delete the test ratings and comments (by reader or by test work).
-- **Backend API test:** `docs/tools/api_test.mjs` with `docs/tools/fake_midtrans.mjs` (how to run is at the top of the
-  file). It writes to the real database with `@example.test` accounts and "Uji ..." genres; delete them afterwards
-  (and remove the genres from the sample work if a test put them there).
+- **Backend API test (114 checks):** `docs/tools/api_test.mjs` with `docs/tools/fake_midtrans.mjs` (how to run is at the top of the
+  file; the test server env must set `PORT=5001`, `MIDTRANS_SERVER_KEY=test-server-key`, an EMPTY `MIDTRANS_SIGNATURE_KEY=` (otherwise the
+  real signature key from `.env` is used), the fake Midtrans addresses, and empty `BREVO_API_KEY=` and `CLOUDINARY_URL=`, so nothing real is
+  called). It writes to the real database with `@example.test` accounts and "Uji ..." genres; **run `npm run clean-test` in `backend/`
+  afterwards** (`scripts/cleanTestData.ts`: removes only those accounts, their data, and "Uji" genres). The test SAVES the real site settings,
+  runs on defaults, and puts them back (an earlier version overwrote Kanzul's fee and Comfy Read prices on 2026-11-12; restored by hand;
+  the ad text, if there was one, could not be known and is empty).
 - **Screenshots at scripted moments:** `node docs/tools/shots.mjs <url> <outDir> <w> <h>
   '<json steps>' [reduce]` (needs Node 22 and Chrome; steps are
   `{ "name", "js"?, "wait"? }`). Use it to film the pen, the door, scroll positions, phone width

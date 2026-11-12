@@ -6,7 +6,7 @@ import { Link, navigate } from '../../lib/router'
 import { rupiah } from '../../lib/site'
 import type { Form, Kind } from '../../data/works'
 import type { DraftNode } from '../../lib/nodes'
-import { FORM_KINDS, FORM_LABEL, formatDate, isPremium, KIND_LABEL, LIMITS, STATUS_LABEL, type Submission } from '../../lib/submissions'
+import { FORM_KINDS, FORM_LABEL, formatDate, isPremium, KIND_LABEL, LIMITS, SHOWN_LABEL, shownStatus, type Submission } from '../../lib/submissions'
 import { GenrePicker } from '../GenrePicker'
 import { CoverField } from './CoverField'
 import { NodeReader } from '../reader/NodeReader'
@@ -181,7 +181,7 @@ export function Editor({ id }: { id: string | null }) {
         >
           {rejected && saved && (
             <div className="writer__banner" role="status">
-              <strong>{STATUS_LABEL[saved.status]}</strong>
+              <strong>{SHOWN_LABEL[shownStatus(saved)]}</strong>
               {saved.submittedAt && <span> · dikirim {formatDate(saved.submittedAt)}</span>}
               {saved.reviewNote && <p>Catatan penerbit: {saved.reviewNote}</p>}
               <p>Kamu boleh memperbaiki naskah ini, lalu mengirimnya lagi.</p>
@@ -189,7 +189,7 @@ export function Editor({ id }: { id: string | null }) {
           )}
           {locked && saved && (
             <div className="writer__banner" role="status">
-              <strong>{STATUS_LABEL[saved.status]}</strong>
+              <strong>{SHOWN_LABEL[shownStatus(saved)]}</strong>
               {saved.submittedAt && <span> · dikirim {formatDate(saved.submittedAt)}</span>}
               {saved.status === 'accepted' || saved.status === 'paid' ? (
                 <p>
@@ -210,13 +210,14 @@ export function Editor({ id }: { id: string | null }) {
                 </p>
               )}
               {saved.reviewNote && <p>Catatan penerbit: {saved.reviewNote}</p>}
-              {saved.status === 'published' && saved.workSlug && (
+              {saved.status === 'published' && saved.workSlug && saved.workStatus !== 'unpublished' && (
                 <p>
                   <Link to={`/baca/${encodeURIComponent(saved.workSlug)}`} className="writer__link">
                     Baca di perpustakaan →
                   </Link>
                 </p>
               )}
+              {saved.status === 'published' && saved.workStatus === 'unpublished' && <p>Karya ini diturunkan oleh penerbit dan tidak tampil di perpustakaan.</p>}
             </div>
           )}
 

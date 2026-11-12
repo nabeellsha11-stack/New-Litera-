@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
-import { formatDate, isPremium, KIND_LABEL, STATUS_LABEL, type Submission } from '../../lib/submissions'
+import { formatDate, isPremium, KIND_LABEL, SHOWN_LABEL, shownStatus, type Submission } from '../../lib/submissions'
 import { Link } from '../../lib/router'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
@@ -80,7 +80,7 @@ export function Dashboard() {
                 <span className="writer__meta">
                   {item.kind ? KIND_LABEL[item.kind] : 'Jenis belum dipilih'} · diubah {formatDate(item.updatedAt)}
                 </span>
-                <span className={`writer__chip writer__chip--${item.status}`}>{STATUS_LABEL[item.status]}</span>
+                <span className={`writer__chip writer__chip--${shownStatus(item)}`}>{SHOWN_LABEL[shownStatus(item)]}</span>
               </Link>
               {item.reviewNote && item.status !== 'draft' && <p className="writer__review">Catatan penerbit: {item.reviewNote}</p>}
               {item.status === 'accepted' && isPremium(item.form) && typeof fee === 'number' && fee > 0 && (
@@ -91,12 +91,15 @@ export function Dashboard() {
                   </Link>
                 </p>
               )}
-              {item.status === 'published' && item.workSlug && (
+              {item.status === 'published' && item.workSlug && item.workStatus !== 'unpublished' && (
                 <p className="writer__review">
                   <Link to={`/baca/${encodeURIComponent(item.workSlug)}`} className="writer__link">
                     Baca di perpustakaan →
                   </Link>
                 </p>
+              )}
+              {item.status === 'published' && item.workStatus === 'unpublished' && (
+                <p className="writer__review">Karya ini diturunkan oleh penerbit dan tidak tampil di perpustakaan.</p>
               )}
             </li>
           ))}
