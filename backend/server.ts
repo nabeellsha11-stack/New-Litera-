@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { connectDb } from './db';
@@ -19,25 +20,33 @@ import { langMiddleware, msg } from './lib/i18n';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Izinkan akses & cookie dari domain frontend Vercel Anda
+app.use(cors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    credentials: true
+}));
+
+// Pastikan database terhubung setiap kali serverless function dipanggil
+app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+    try {
+        await connectDb();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
+
 // From here on, every answer uses the language of the request (the `lang` cookie): see lib/i18n.ts.
 app.use(langMiddleware);
 
-// Manuscripts can be long, so this route may take a bigger body. It must come before the general
-// JSON reader below, which would otherwise refuse anything over 100 kb first.
 app.use('/api/submissions', express.json({ limit: '400kb' }), submissionsRouter);
-
-// The publisher edits a published work's whole text here, so this route takes a big body too.
 app.use('/api/catalog', express.json({ limit: '400kb' }), catalogRouter);
-
-// Middleware untuk membaca JSON
 app.use(express.json({ limit: '100kb' }));
 
-// Rute Dasar (Root Route)
 app.get('/', (req: Request, res: Response) => {
     res.json({ message: msg('server.the-new-litera-backend-server') });
 });
 
-// Cek koneksi database (1 = terhubung)
 app.get('/health', (req: Request, res: Response) => {
     const connected = mongoose.connection.readyState === 1;
     res.status(connected ? 200 : 503).json({ database: connected ? 'connected' : 'disconnected' });
@@ -54,8 +63,6 @@ app.use('/api/me', meRouter);
 app.use('/api/review', reviewRouter);
 app.use('/api/users', usersRouter);
 
-// Errors nobody handled, answered in JSON. A bad request (broken JSON, a body that is too big) is the
-// visitor's mistake; anything else is ours: log it and never show the details to the visitor.
 app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     const status = (error as { status?: number }).status;
     if (status === 413) return void res.status(413).json({ message: msg('server.the-request-is-too-large') });
@@ -64,14 +71,18 @@ app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     res.status(500).json({ message: msg('server.something-went-wrong-on-the') });
 });
 
-// Hubungkan database dulu, baru jalankan server
-connectDb()
-    .then(() => {
-        app.listen(PORT, () => {
-            console.log(`Server aktif di http://localhost:${PORT}`);
+// Jalankan app.listen hanya saat development di laptop lokal
+if (process.env.NODE_ENV !== 'production') {
+    connectDb()
+        .then(() => {
+            app.listen(PORT, () => {
+                console.log(`Server aktif di http://localhost:${PORT}`);
+            });
+        })
+        .catch((error: unknown) => {
+            console.error('Gagal terhubung ke MongoDB:', error instanceof Error ? error.message : error);
+            process.exit(1);
         });
-    })
-    .catch((error: unknown) => {
-        console.error('Gagal terhubung ke MongoDB:', error instanceof Error ? error.message : error);
-        process.exit(1);
-    });
+}
+
+export default app;
