@@ -1,7 +1,9 @@
 import express, { Request, Response, Router } from 'express';
 import { isValidObjectId, Types } from 'mongoose';
+import { randomBytes } from 'node:crypto';
 import { cloudinaryReady, destroyImage, IMAGE_MIME, newPublicId, sniffImage, uploadImage } from '../lib/cloudinary';
 import { checkGenres } from '../lib/genres';
+import { INLINE_IMAGE_MAX, readAlts, referencedImageIds } from '../lib/inlineImages';
 import { findProblems, FORM_KINDS, readNodes, type NodeInput } from '../lib/nodes';
 import { requireWriter } from '../lib/session';
 import { withWorkStatus } from '../lib/workStatus';
@@ -71,7 +73,7 @@ async function ownSubmission(req: Request, res: Response, writerId: Types.Object
 submissionsRouter.get('/', async (req: Request, res: Response) => {
     const writer = await requireWriter(req, res);
     if (!writer) return;
-    const list = await Submission.find({ author: writer._id }).select('-body -nodes').sort({ updatedAt: -1 }).lean();
+    const list = await Submission.find({ author: writer._id }).select('-body -nodes -images').sort({ updatedAt: -1 }).lean();
     res.json(await withWorkStatus(list));
 });
 
@@ -106,8 +108,15 @@ submissionsRouter.put('/:id', async (req: Request, res: Response) => {
     if ('message' in result) return void res.status(400).json({ message: result.message });
     const genres = await checkGenres(req.body?.genres);
     if ('message' in genres) return void res.status(400).json({ message: genres.message });
+    // The descriptions of the pictures already in the text (a picture itself is only added or removed by its own routes below).
+    const alts = readAlts(req.body?.images);
+    if ('message' in alts) return void res.status(400).json({ message: alts.message });
     const { kind, ...rest } = { ...result.fields, genres: genres.genres };
     found.set({ ...rest, kind: kind || undefined });
+    for (const image of found.images) {
+        const alt = alts.alts.get(image.id);
+        if (alt !== undefined) image.alt = alt;
+    }
     await found.save();
     res.json(found);
 });
@@ -136,11 +145,16 @@ submissionsRouter.post('/:id/submit', async (req: Request, res: Response) => {
             return void res.status(400).json({ message: `Cerita belum siap dikirim: ${problems[0]}${more}`, problems });
         }
     }
+    // Pictures that no part of the text points to are not kept: they are removed here and at Cloudinary.
+    const used = referencedImageIds([found.body, ...found.nodes.map((node) => node.text ?? '')]);
+    const unused = found.images.filter((image) => !used.has(image.id));
+    if (unused.length > 0) found.set('images', found.images.filter((image) => used.has(image.id)));
     found.status = 'submitted';
     found.submittedAt = new Date();
     // The old answer belongs to the old version; the publisher gives a new one.
     found.reviewNote = '';
     await found.save();
+    for (const image of unused) void destroyImage(image.publicId);
     res.json(found);
 });
 
@@ -186,6 +200,51 @@ submissionsRouter.delete('/:id/cover', async (req: Request, res: Response) => {
     res.json({ ok: true });
 });
 
+// ---- Pictures inside the text (free, like the cover) ----
+// Same way as the cover: the picture is the request body, the size limit is the publisher's (coverMaxKb), the real type is read from
+// the first bytes, and the picture is stored at Cloudinary. The answer is the new picture; the page puts {{gambar:<id>}} in the text.
+// A manuscript holds at most INLINE_IMAGE_MAX pictures. A removed picture is deleted at Cloudinary too.
+submissionsRouter.post('/:id/images', express.raw({ type: COVER_TYPES, limit: HARD_CAP }), async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (!found) return;
+    if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Gambar naskah yang sudah dikirim tidak bisa diubah.' });
+    if (found.images.length >= INLINE_IMAGE_MAX) return void res.status(409).json({ message: `Satu naskah paling banyak ${INLINE_IMAGE_MAX} gambar.` });
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) return void res.status(415).json({ message: 'Kirim gambar JPEG, PNG, atau WebP.' });
+    const maxKb = (await getSettings()).coverMaxKb ?? 700;
+    if (req.body.length > maxKb * 1024) return void res.status(413).json({ message: `Gambar terlalu besar. Paling besar ${maxKb} KB.` });
+    const kind = sniffImage(req.body);
+    if (!kind || IMAGE_MIME[kind] !== req.headers['content-type']) return void res.status(415).json({ message: 'Berkas ini bukan gambar JPEG, PNG, atau WebP yang sah.' });
+    if (!cloudinaryReady()) return void res.status(503).json({ message: 'Penyimpanan gambar belum diatur oleh penerbit.' });
+
+    const stored = await uploadImage(req.body, kind, newPublicId('newlitera/inline', String(found._id)));
+    if (!stored) return void res.status(502).json({ message: 'Gambar tidak bisa disimpan sekarang. Coba lagi sebentar lagi.' });
+    const image = { id: randomBytes(4).toString('hex'), ...stored, alt: '' };
+    // One step, and only while there is room, so two pictures sent at once cannot go over the limit.
+    const room: Record<string, unknown> = { _id: found._id, status: { $in: WRITER_CAN_EDIT }, [`images.${INLINE_IMAGE_MAX - 1}`]: { $exists: false } };
+    const added = await Submission.updateOne(room, { $push: { images: image } });
+    if (added.modifiedCount !== 1) {
+        void destroyImage(stored.publicId);
+        return void res.status(409).json({ message: `Satu naskah paling banyak ${INLINE_IMAGE_MAX} gambar.` });
+    }
+    res.status(201).json(image);
+});
+
+submissionsRouter.delete('/:id/images/:imageId', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const found = await ownSubmission(req, res, writer._id);
+    if (!found) return;
+    if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Gambar naskah yang sudah dikirim tidak bisa diubah.' });
+    const imageId = String(req.params.imageId);
+    const image = found.images.find((item) => item.id === imageId);
+    if (!image) return void res.status(404).json({ message: 'Gambar tidak ditemukan.' });
+    await Submission.updateOne({ _id: found._id }, { $pull: { images: { id: imageId } } });
+    void destroyImage(image.publicId);
+    res.json({ ok: true });
+});
+
 // Only a draft (or a rejected manuscript) can be deleted.
 submissionsRouter.delete('/:id', async (req: Request, res: Response) => {
     const writer = await requireWriter(req, res);
@@ -194,7 +253,9 @@ submissionsRouter.delete('/:id', async (req: Request, res: Response) => {
     if (!found) return;
     if (!WRITER_CAN_EDIT.includes(found.status)) return void res.status(409).json({ message: 'Naskah yang sudah dikirim tidak bisa dihapus.' });
     const cover = found.cover?.publicId;
+    const inline = found.images.map((image) => image.publicId);
     await found.deleteOne();
     if (cover) void destroyImage(cover);
+    for (const publicId of inline) void destroyImage(publicId);
     res.json({ ok: true });
 });

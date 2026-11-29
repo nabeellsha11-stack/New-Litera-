@@ -7,7 +7,7 @@ export const worksRouter = Router();
 // The full text (`body` and `nodes`) is left out here; the reader page fetches it for one work.
 worksRouter.get('/', async (req: Request, res: Response) => {
     const works = await Work.find({ status: 'published' })
-        .select('-body -nodes -status')
+        .select('-body -nodes -images -status')
         // Oldest first, so the books keep their place on the shelves.
         .sort({ createdAt: 1, _id: 1 })
         .lean();

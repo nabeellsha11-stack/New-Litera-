@@ -768,6 +768,131 @@
   cursor: default;
 }
 
+/* ---- The words of a manuscript with pictures between them (the editor's blocks) ---- */
+.blocked {
+  display: grid;
+  gap: 12px;
+}
+
+.blocked__label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.blocked__box {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.blocked .blocked__text {
+  width: 100%;
+  min-height: 5.5rem;
+  overflow: hidden;
+  resize: none;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+
+/* "+ Tambah gambar di posisi kursor": a link-like button in front of a hidden file input (the browser's own file button is in
+   English and ignores the site's fonts). The input stays in the page, so the keyboard and screen readers still reach it. */
+.blocked .blocked__pick {
+  position: relative;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.blocked .blocked__pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
+.blocked .blocked__pick:has(input:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.blocked .blocked__pick--off {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.blocked .blocked__pick--off input {
+  cursor: default;
+}
+
+/* A picture between two boxes of words: its small copy, its description, and what can be done with it. */
+.blocked__image {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.blocked__image img {
+  display: block;
+  width: min(100%, 15rem);
+  height: auto;
+  max-height: 15rem;
+  object-fit: contain;
+  border: 1px solid var(--rule);
+}
+
+.blocked__side {
+  display: grid;
+  gap: 10px;
+  flex: 1;
+  min-width: 14rem;
+}
+
+.blocked__name {
+  margin: 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.blocked__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.blocked__lost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px dashed var(--rule);
+  color: var(--muted);
+}
+
+.blocked__hint,
+.blocked__status {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
 /* A row with a small cover on its left (the writer's list, the publisher's lists). */
 .writer__row--thumb {
   grid-template-columns: 52px 1fr auto;

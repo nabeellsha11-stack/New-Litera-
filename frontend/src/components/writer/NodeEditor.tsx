@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react'
+import { appendToWords, touchesMarker } from '../../lib/inlineImages'
 import { findProblems, makeId, NODE_LIMITS, renameNode, uniqueId, type DraftNode } from '../../lib/nodes'
 import { NodeReader } from '../reader/NodeReader'
+import { TextWithImages, type ImageApi } from './TextWithImages'
 
 interface Props {
   form: 'hypertext' | 'interactive'
   nodes: DraftNode[]
   onChange: (nodes: DraftNode[]) => void
   poem: boolean
+  /** The pictures of the manuscript. Every part's words can hold pictures. Without it (the publisher's editor) the words are plain text. */
+  imageApi?: ImageApi
 }
 
 const NEW = '__new'
@@ -62,8 +66,9 @@ function NameField({ value, taken, onCommit }: { value: string; taken: (id: stri
  * the words (Hypertext) or choices below them (Interactive Fiction). Problems that would stop the story from being
  * sent are listed as the writer goes, and the writer can read the story as a reader would.
  */
-export function NodeEditor({ form, nodes, onChange, poem }: Props) {
-  const areas = useRef<(HTMLTextAreaElement | null)[]>([])
+export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
+  // Where the writer last selected words in each part (by the part's name), as positions in that part's text. Links are made there.
+  const selections = useRef<Record<string, { start: number; end: number; words: string }>>({})
   const [preview, setPreview] = useState(false)
   const problems = findProblems(nodes, form)
 
@@ -80,11 +85,12 @@ export function NodeEditor({ form, nodes, onChange, poem }: Props) {
 
   /** Puts [[words|part]] in the text: around the selected words, or with a placeholder. A new part can be made on the way. */
   const insertLink = (index: number, target: string) => {
-    const area = areas.current[index]
     const node = nodes[index]!
-    const start = area?.selectionStart ?? node.text.length
-    const end = area?.selectionEnd ?? node.text.length
-    const words = node.text.slice(start, end) || 'kata'
+    const picked = selections.current[node.id]
+    // A selection is only used while it still is what the writer selected: the text can have changed since (a picture was added or
+    // moved), and a link must never land on a picture's line.
+    const usable = picked !== undefined && node.text.slice(picked.start, picked.end) === picked.words && !touchesMarker(node.text, picked.start, picked.end)
+    const words = (usable && picked.words) || 'kata'
     let all = nodes
     let id = target
     if (target === NEW) {
@@ -93,7 +99,8 @@ export function NodeEditor({ form, nodes, onChange, poem }: Props) {
       id = made.id
       all = [...nodes, made]
     }
-    const text = `${node.text.slice(0, start)}[[${words}|${id}]]${node.text.slice(end)}`
+    const link = `[[${words}|${id}]]`
+    const text = usable ? `${node.text.slice(0, picked.start)}${link}${node.text.slice(picked.end)}` : appendToWords(node.text, link)
     onChange(all.map((item, i) => (i === index ? { ...item, text } : item)))
   }
 
@@ -144,21 +151,17 @@ export function NodeEditor({ form, nodes, onChange, poem }: Props) {
               onCommit={(id) => onChange(renameNode(nodes, node.id, id))}
             />
 
-            <label>
-              Tulisan
-              <textarea
-                ref={(el) => {
-                  areas.current[index] = el
-                }}
-                rows={5}
-                value={node.text}
-                onChange={(e) => patch(index, { text: e.target.value })}
-                maxLength={NODE_LIMITS.text}
-              />
-              <small>
-                {node.text.length} / {NODE_LIMITS.text}
-              </small>
-            </label>
+            <TextWithImages
+              label="Tulisan"
+              value={node.text}
+              onChange={(text) => patch(index, { text })}
+              onSelect={(start, end, words) => {
+                selections.current[node.id] = { start, end, words }
+              }}
+              maxLength={NODE_LIMITS.text}
+              rows={5}
+              {...(imageApi ? { imageApi } : {})}
+            />
 
             {form === 'hypertext' && (
               <label className="node__insert">
@@ -268,7 +271,7 @@ export function NodeEditor({ form, nodes, onChange, poem }: Props) {
         <div className="nodes__preview">
           <p className="writer__kind">Pratinjau (tidak disimpan)</p>
           {/* The key starts the preview again whenever the story changes. */}
-          <NodeReader key={JSON.stringify(nodes)} slug="pratinjau" remember={false} nodes={nodes} mode={form === 'interactive' ? 'choice' : 'hyper'} poem={poem} />
+          <NodeReader key={JSON.stringify(nodes)} slug="pratinjau" remember={false} images={imageApi?.images} nodes={nodes} mode={form === 'interactive' ? 'choice' : 'hyper'} poem={poem} />
         </div>
       )}
     </div>

@@ -3,6 +3,7 @@ import { FORM_LABEL, KIND_LABEL, type Work } from '../../data/works'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
 import type { StoryNode } from '../../lib/nodes'
+import type { InlineImage } from '../../lib/inlineImages'
 import { thumb } from '../../lib/images'
 import { Link } from '../../lib/router'
 import { ThemeToggle } from '../ThemeToggle'
@@ -14,10 +15,11 @@ import { Engagement } from './Engagement'
 import { NodeReader } from './NodeReader'
 import { useReaderMemory } from './useReaderMemory'
 import { Pager } from './Pager'
+import { TextBlocks } from './TextBlocks'
 import '../../reader.css'
 import '../../me.css'
 
-type Loaded = Work & { body: string; nodes?: StoryNode[] }
+type Loaded = Work & { body: string; nodes?: StoryNode[]; images?: InlineImage[] }
 type State = { status: 'loading' } | { status: 'ready'; work: Loaded } | { status: 'missing' } | { status: 'error' }
 
 // Text size steps, as a share of the normal size. DEFAULT_SIZE is the step that is 100%. (Six steps, up to 175%.)
@@ -246,9 +248,6 @@ interface TextProps {
 
 function Text({ work, paged, size, onProgress }: TextProps) {
   const isPoem = work.kind === 'puisi' || work.kind === 'hyperpoetry'
-  // A blank line separates stanzas (poems) or paragraphs (stories).
-  const parts = work.body.split(/\n\s*\n/).filter(Boolean)
-
   const intro = (
     <>
       <p className="reader__kind">
@@ -264,12 +263,11 @@ function Text({ work, paged, size, onProgress }: TextProps) {
   const content =
     work.form === 'cyber' ? (
       <div className={`reader__text ${isPoem ? 'reader__text--poem' : 'reader__text--prose'}`}>
-        {parts.map((part, i) => (
-          <p key={i}>{part}</p>
-        ))}
+        {/* A blank line separates stanzas (poems) or paragraphs (stories); a picture stands on a line of its own. */}
+        <TextBlocks text={work.body} images={work.images} paragraph={(part, i) => <p key={i}>{part}</p>} />
       </div>
     ) : work.nodes && work.nodes.length > 0 ? (
-      <NodeReader slug={work.id} nodes={work.nodes} mode={work.form === 'interactive' ? 'choice' : 'hyper'} poem={isPoem} />
+      <NodeReader slug={work.id} nodes={work.nodes} images={work.images} mode={work.form === 'interactive' ? 'choice' : 'hyper'} poem={isPoem} />
     ) : (
       <div className="reader__note">
         <p>Naskah lengkap karya ini belum tersedia. Sampai saat itu, inilah pembukanya:</p>

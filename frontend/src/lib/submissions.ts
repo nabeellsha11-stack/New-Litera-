@@ -1,4 +1,5 @@
 import { FORM_LABEL, KIND_LABEL, type Cover, type Form, type Kind } from '../data/works'
+import type { InlineImage } from './inlineImages'
 import type { StoryNode } from './nodes'
 
 export { FORM_LABEL, KIND_LABEL }
@@ -19,6 +20,8 @@ export interface Submission {
   body?: string
   /** The parts of a Hypertext or Interactive Fiction manuscript. Not in the list, only when one is fetched. */
   nodes?: StoryNode[]
+  /** The pictures inside the text (the text points to them with {{gambar:id}}). Only when one manuscript is fetched. */
+  images?: InlineImage[]
   status: SubmissionStatus
   reviewNote: string
   updatedAt: string

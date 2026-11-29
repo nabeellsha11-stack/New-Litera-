@@ -14,8 +14,14 @@ export function thumb(url: string, width: number): string {
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-/** Shrinks a picture to fit COVER_BOX and, if needed, lowers its quality until it is at most `maxKb`. Throws a message to show. */
-export async function prepareCover(file: File, maxKb: number): Promise<Blob> {
+/** The biggest a picture inside the text is stored: it is shrunk to fit in this box (readers see it at most about 700 px wide). */
+export const INLINE_BOX = { width: 1400, height: 1400 }
+
+/** Shrinks a cover to fit COVER_BOX and, if needed, lowers its quality until it is at most `maxKb`. Throws a message to show. */
+export const prepareCover = (file: File, maxKb: number) => prepareImage(file, maxKb, COVER_BOX)
+
+/** Shrinks a picture to fit `box` and, if needed, lowers its quality until it is at most `maxKb`. Throws a message to show. */
+export async function prepareImage(file: File, maxKb: number, box: { width: number; height: number }): Promise<Blob> {
   if (!TYPES.includes(file.type)) throw new Error('Pilih gambar JPG, PNG, atau WebP.')
   let bitmap: ImageBitmap
   try {
@@ -24,7 +30,7 @@ export async function prepareCover(file: File, maxKb: number): Promise<Blob> {
     throw new Error('Gambar ini tidak bisa dibuka. Coba gambar lain.')
   }
   const limit = maxKb * 1024
-  let scale = Math.min(1, COVER_BOX.width / bitmap.width, COVER_BOX.height / bitmap.height)
+  let scale = Math.min(1, box.width / bitmap.width, box.height / bitmap.height)
   // A picture already small enough in both size and weight is sent as it is.
   if (scale === 1 && file.size <= limit) return file
 

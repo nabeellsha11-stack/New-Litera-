@@ -17,7 +17,7 @@ const str = (value: unknown) => (typeof value === 'string' ? value : '');
 
 catalogRouter.get('/', async (req: Request, res: Response) => {
     if (!(await requirePublisher(req, res))) return;
-    res.json(await Work.find().select('-body -nodes').sort({ createdAt: -1, _id: -1 }).lean());
+    res.json(await Work.find().select('-body -nodes -images').sort({ createdAt: -1, _id: -1 }).lean());
 });
 
 catalogRouter.get('/:slug', async (req: Request, res: Response) => {
@@ -66,7 +66,7 @@ catalogRouter.put('/:slug', async (req: Request, res: Response) => {
 async function moveTo(req: Request, res: Response, from: 'published' | 'unpublished', to: 'published' | 'unpublished') {
     if (!(await requirePublisher(req, res))) return;
     const slug = String(req.params.slug).toLowerCase();
-    const changed = await Work.findOneAndUpdate({ slug, status: from }, { status: to }, { new: true }).select('-body -nodes').lean();
+    const changed = await Work.findOneAndUpdate({ slug, status: from }, { status: to }, { new: true }).select('-body -nodes -images').lean();
     if (!changed) {
         const exists = await Work.exists({ slug });
         return void res.status(exists ? 409 : 404).json({ message: exists ? 'Status karya ini sudah begitu.' : 'Karya tidak ditemukan.' });

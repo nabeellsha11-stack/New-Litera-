@@ -38,7 +38,7 @@ reviewRouter.get('/', async (req: Request, res: Response) => {
     const publisher = await requirePublisher(req, res);
     if (!publisher) return;
     const list = await Submission.find({ status: { $in: SENT } })
-        .select('-body -nodes')
+        .select('-body -nodes -images')
         .populate('author', 'name')
         .sort({ submittedAt: -1 })
         .lean();
@@ -136,6 +136,8 @@ reviewRouter.post('/:id/publish', async (req: Request, res: Response) => {
             body: claimed.body,
             // Hypertext and Interactive Fiction: the parts (complete, since sending checked them).
             nodes: claimed.toObject().nodes,
+            // The pictures inside the text (the same stored pictures, like the cover).
+            images: claimed.toObject().images,
             status: 'published',
         });
         claimed.workSlug = slug;

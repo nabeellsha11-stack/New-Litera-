@@ -1,4 +1,5 @@
 import { Request, Response, Router } from 'express';
+import { addDefaultGenres } from '../lib/defaultGenres';
 import { requirePublisher } from '../lib/session';
 import { slugify } from '../lib/slug';
 import { Genre } from '../models/Genre';
@@ -44,6 +45,12 @@ genresRouter.post('/', async (req: Request, res: Response) => {
         if ((error as { code?: number }).code === 11000) return void res.status(409).json({ message: 'Genre ini sudah ada.' });
         throw error;
     }
+});
+
+// Adds the ready list of genres (lib/defaultGenres.ts) that are not there yet. It never changes or removes a genre.
+genresRouter.post('/defaults', async (req: Request, res: Response) => {
+    if (!(await requirePublisher(req, res))) return;
+    res.json(await addDefaultGenres());
 });
 
 // Renames a genre. The slug stays, so works that use it keep it.

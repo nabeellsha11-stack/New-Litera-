@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { InlineImage } from '../../lib/inlineImages'
 import { splitLinks, type StoryNode } from '../../lib/nodes'
+import { TextBlocks } from './TextBlocks'
 
 interface Props {
+  /** The pictures the parts' words can point to ({{gambar:id}} on a line of its own). */
+  images?: InlineImage[]
   slug: string
   nodes: StoryNode[]
   /** Hypertext moves by links inside the words; Interactive Fiction moves by choices below them. */
@@ -29,7 +33,7 @@ function readEndings(slug: string): string[] {
  * again. Links already followed look different. For Interactive Fiction, the endings the reader has
  * found are remembered on this device.
  */
-export function NodeReader({ slug, nodes, mode, poem, remember = true }: Props) {
+export function NodeReader({ slug, nodes, mode, poem, remember = true, images }: Props) {
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
   const start = nodes[0]?.id ?? ''
   // The nodes the reader came through, ending with the one on the page.
@@ -69,19 +73,23 @@ export function NodeReader({ slug, nodes, mode, poem, remember = true }: Props) 
     <div className="story">
       {/* A new node fades in. The key makes React start the fade again for each node. */}
       <div key={`${currentId}-${trail.length}`} className={`reader__text story__node ${poem ? 'reader__text--poem' : 'reader__text--prose'}`} aria-live="polite">
-        {node.text.split(/\n\s*\n/).map((paragraph, i) => (
-          <p key={i}>
-            {splitLinks(paragraph).map((piece, j) =>
-              typeof piece === 'string' ? (
-                <span key={j}>{piece}</span>
-              ) : (
-                <button key={j} type="button" className="hlink" data-seen={seen.has(piece.to) || undefined} onClick={() => go(piece.to)}>
-                  {piece.label}
-                </button>
-              ),
-            )}
-          </p>
-        ))}
+        <TextBlocks
+          text={node.text}
+          images={images}
+          paragraph={(paragraph, i) => (
+            <p key={i}>
+              {splitLinks(paragraph).map((piece, j) =>
+                typeof piece === 'string' ? (
+                  <span key={j}>{piece}</span>
+                ) : (
+                  <button key={j} type="button" className="hlink" data-seen={seen.has(piece.to) || undefined} onClick={() => go(piece.to)}>
+                    {piece.label}
+                  </button>
+                ),
+              )}
+            </p>
+          )}
+        />
       </div>
 
       {node.choices && node.choices.length > 0 && (

@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch server.ts",
-    "setup": "tsx scripts/setupDb.ts && tsx seed.ts",
+    "setup": "tsx scripts/setupDb.ts && tsx seed.ts && tsx scripts/seedGenres.ts",
+    "seed-genres": "tsx scripts/seedGenres.ts",
     "clean-test": "tsx scripts/cleanTestData.ts",
     "setup-db": "tsx scripts/setupDb.ts",
     "seed": "tsx seed.ts",

@@ -134,6 +134,8 @@ Built means "exists in code and was checked in headless Chrome". Nothing was tes
 | List of all works with sorting `/jelajah` (and `/pembaca/semua`) | **Built**: sort by highest rated, most read, newest, A to Z; search; filter by form and genre |
 | Library shelves | **Changed**: the shelves hold only the **most read** works that fit (13 per shelf); the rest are in the list. One library only |
 | Cover pictures (free for writers) | **Built and tested with the real Cloudinary**: stored at Cloudinary, size limit set by the publisher, shrunk in the browser first |
+| Pictures inside the text (all three forms) | **Built (2026-11-29), tested only against a local stand-in for Cloudinary and a throw-away database, not with the real Cloudinary**: the text is written in blocks (`TextWithImages`): every text box, and every part of a Hypertext or Interactive Fiction story, has its own "Tambah gambar di posisi kursor" button, and a picture can be moved up or down, described or deleted (up to 12 per manuscript in all, same size limit as the cover). In the stored text a picture is a line `{{gambar:<id>}}` of its own; the description is shown under it. Stored in `images` of the manuscript and the work; readers, page mode and the publisher's review show them. Pictures the text does not point to are dropped when the manuscript is sent. **Not counted as premium** (`TODO(kanzul)`, see `backend/lib/premium.ts`). The publisher's work editor can keep pictures but not add new ones |
+| Ready list of genres | **Built (2026-11-29), tested against a throw-away database**: 28 default genres (`backend/lib/defaultGenres.ts`, `TODO(kanzul)`: names not checked by you). The publisher adds them with "Tambahkan genre bawaan" on `/penerbit/genre`, or `npm run seed-genres` in `backend/` (also part of `npm run setup`). It only adds missing ones; it never renames or deletes. **Nothing was added to the real database yet.** Once the list exists, a manuscript needs at least one genre to be sent |
 | Rating (1 to 5 stars), comments, favorites | **Built**: under every text; favorites and the reading history need no consent; a rating or comment needs a reader account |
 | Writer dashboard `/penulis` and manuscript editor for all three forms | **Built (v1)**: list with status, write, save draft, send to publisher, delete draft. Cyber Literature is one text; Hypertext and Interactive Fiction use the node editor |
 | Publisher account, review (accept / reject with a note) and publishing a manuscript as a work in the library | **Built (v1)**: `/masuk-penerbit`, `/penerbit`, `/penerbit/naskah/<id>` |
@@ -183,11 +185,12 @@ the page.
 - **Cormorant Garamond**: display (headings, quotes, plates).
 - **EB Garamond**: body text.
 - **La Belle Aurore**: old handwriting inside the magic book (`--font-hand`).
-- **Playwrite ID**: the hero headline, in Indonesian school cursive (*tulisan latin*).
-- Rejected headline fonts, in order: **Great Vibes** ("like a wedding invitation"),
-  **Cedarville Cursive** (changed again by request). Other candidates compared: La Belle Aurore,
-  Homemade Apple, Caveat, Nothing You Could Do, Reenie Beanie. If Playwrite ID is rejected too,
-  La Belle Aurore or Caveat are the next choices.
+- **Allura**: the hero headline (Kanzul asked for it by a sample picture, 2026-11-18). Set at
+  108 px with `letter-spacing: 1px` and `word-spacing: 14px`.
+- Replaced headline fonts, in order: **Great Vibes** ("like a wedding invitation"),
+  **Cedarville Cursive** (changed again by request), **Playwrite ID** (replaced by Allura by
+  request). Other candidates compared: La Belle Aurore, Homemade Apple, Caveat, Nothing You Could
+  Do, Reenie Beanie.
 - Fonts load from Google Fonts in `index.html`.
 
 ### 5.4 Line art and paper
@@ -674,7 +677,7 @@ Why it is seamless: the room in the doorway, the overlay copy and the library pa
 
 - One SVG `<text>` per line, one `<tspan class="ch">` per letter, animated with
   `stroke-dasharray/offset` then `fill-opacity`, delayed by `--i`.
-- Lines `y` and `viewBox` were tuned for **Playwrite ID at 72 px**. Another font needs new
+- Lines `y` and `viewBox` were tuned for **Allura at 108 px** (line steps of 122 units, `viewBox` `0 -8 560 400`). Another font needs new
   numbers: measure with `getBBox()` on each `<text>` in a browser, and also set the same font in
   `App.css` (`.headline text`) and in the `document.fonts.load` call.
 - `.headline` is `max-width: 500px` so the button stays on the first screen at 1440×900.

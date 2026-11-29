@@ -20,6 +20,21 @@ const draftNodeSchema = new Schema(
     { _id: false },
 );
 
+// A picture placed inside the text. The text says where it goes with a line of its own: {{gambar:<id>}}
+// (see lib/inlineImages.ts). The picture is stored at Cloudinary, like the cover.
+export const inlineImageSchema = new Schema(
+    {
+        id: { type: String, required: true },
+        url: { type: String, required: true },
+        publicId: { type: String, required: true },
+        width: { type: Number, default: 0 },
+        height: { type: Number, default: 0 },
+        // A short description for readers who cannot see the picture. It is shown under the picture too.
+        alt: { type: String, default: '' },
+    },
+    { _id: false },
+);
+
 const submissionSchema = new Schema(
     {
         author: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -29,6 +44,8 @@ const submissionSchema = new Schema(
         excerpt: { type: String, default: '', trim: true },
         // The cover picture, stored at Cloudinary (see lib/cloudinary.ts). The writer adds it; it is free.
         cover: { url: { type: String }, publicId: { type: String }, width: { type: Number }, height: { type: Number } },
+        // The pictures inside the text (Cyber Literature's body, or the parts of a Hypertext or Interactive Fiction story).
+        images: { type: [inlineImageSchema], default: [] },
         // 1 to 3 genres, by slug (see models/Genre.ts).
         genres: { type: [String], default: [] },
         // Plain text for Cyber Literature.

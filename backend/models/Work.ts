@@ -20,6 +20,19 @@ const nodeSchema = new Schema(
     { _id: false },
 );
 
+// A picture inside the text; the text says where it goes with a line of its own, {{gambar:<id>}}. Same shape as in models/Submission.ts.
+const inlineImageSchema = new Schema(
+    {
+        id: { type: String, required: true },
+        url: { type: String, required: true },
+        publicId: { type: String, required: true },
+        width: { type: Number, default: 0 },
+        height: { type: Number, default: 0 },
+        alt: { type: String, default: '' },
+    },
+    { _id: false },
+);
+
 // TODO(kanzul): `author` is plain text for now. It becomes a reference to a writer account
 // once the login method is decided. `genres` are slugs of models/Genre.ts.
 const workSchema = new Schema(
@@ -32,6 +45,8 @@ const workSchema = new Schema(
         genres: { type: [String], default: [] },
         // The cover picture, stored at Cloudinary (see lib/cloudinary.ts). The writer adds it; it is free.
         cover: { url: { type: String }, publicId: { type: String }, width: { type: Number }, height: { type: Number } },
+        // The pictures inside the text (copied from the manuscript when it is published).
+        images: { type: [inlineImageSchema], default: [] },
         // How many times it was opened (once per visitor per half hour), and the readers' rating (kept up to date by routes/engage.ts).
         reads: { type: Number, default: 0 },
         ratingAvg: { type: Number, default: 0 },

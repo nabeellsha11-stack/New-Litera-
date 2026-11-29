@@ -7,10 +7,13 @@ import { rupiah } from '../../lib/site'
 import type { Form, Kind } from '../../data/works'
 import type { DraftNode } from '../../lib/nodes'
 import { FORM_KINDS, FORM_LABEL, formatDate, isPremium, KIND_LABEL, LIMITS, SHOWN_LABEL, shownStatus, type Submission } from '../../lib/submissions'
+import { INLINE_BOX, prepareImage } from '../../lib/images'
+import { removeMark, usesImage, type InlineImage } from '../../lib/inlineImages'
 import { GenrePicker } from '../GenrePicker'
 import { CoverField } from './CoverField'
 import { NodeReader } from '../reader/NodeReader'
 import { NodeEditor } from './NodeEditor'
+import { TextWithImages, type ImageApi } from './TextWithImages'
 import { WriterShell } from './WriterShell'
 import '../../reader.css'
 
@@ -38,6 +41,9 @@ export function Editor({ id }: { id: string | null }) {
   const [genres, setGenres] = useState<string[]>([])
   const [body, setBody] = useState('')
   const [nodes, setNodes] = useState<DraftNode[]>([])
+  // The pictures inside the text (up to 12 for the whole manuscript, in any of its texts). They are stored on their own; the text
+  // points to each with a {{gambar:id}} line. TextWithImages puts them in the text, moves and removes them.
+  const [images, setImages] = useState<InlineImage[]>([])
   const [saved, setSaved] = useState<Submission | null>(null)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState('')
@@ -75,6 +81,7 @@ export function Editor({ id }: { id: string | null }) {
       setGenres(found.genres ?? [])
       setBody(found.body ?? '')
       setNodes(toDraftNodes(found.nodes))
+      setImages(found.images ?? [])
     })
     return () => {
       active = false
@@ -106,7 +113,8 @@ export function Editor({ id }: { id: string | null }) {
   /** Saves the draft (creates it the first time). Returns the saved manuscript, or null. */
   const save = async (): Promise<Submission | null> => {
     setError('')
-    const fields = { title, form, kind, excerpt, genres, body, nodes }
+    // The pictures themselves are added and removed by their own calls; only their descriptions go with the draft.
+    const fields = { title, form, kind, excerpt, genres, body, nodes, images: images.map(({ id: imageId, alt }) => ({ id: imageId, alt })) }
     const result = ownId.current
       ? await api<Submission>('PUT', `/api/submissions/${ownId.current}`, fields)
       : await api<Submission>('POST', '/api/submissions', fields)
@@ -120,6 +128,56 @@ export function Editor({ id }: { id: string | null }) {
     // Put the real address in the bar, so a reload opens this manuscript (the page itself stays as it is).
     if (id === null) window.history.replaceState(window.history.state ?? {}, '', `/penulis/naskah/${result.data._id}`)
     return result.data
+  }
+
+  // ---- Pictures inside the text ----
+
+  // A picture belongs to a saved manuscript, so a draft that was never saved is saved first. Two pictures asked for at once (from two
+  // parts) share the one save, so the draft is not made twice.
+  const saving = useRef<Promise<string | null> | null>(null)
+  const ensureSaved = (): Promise<string | null> => {
+    if (ownId.current) return Promise.resolve(ownId.current)
+    saving.current ??= save()
+      .then((draft) => draft?._id ?? null)
+      .finally(() => {
+        saving.current = null
+      })
+    return saving.current
+  }
+
+  const imageApi: ImageApi = {
+    images,
+    setAlt: (imageId, alt) => {
+      setImages((list) => list.map((image) => (image.id === imageId ? { ...image, alt } : image)))
+      setDirty(true)
+      setNotice('')
+    },
+    upload: async (file) => {
+      const blob = await prepareImage(file, settings.status === 'ready' ? settings.settings.coverMaxKb : 700, INLINE_BOX)
+      const draftId = await ensureSaved()
+      if (!draftId) throw new Error('Naskah belum bisa disimpan, jadi gambar belum bisa ditambahkan. Periksa judul dan isian lain di atas.')
+      const res = await fetch(`/api/submissions/${encodeURIComponent(draftId)}/images`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(typeof data.message === 'string' ? data.message : 'Gambar tidak bisa disimpan.')
+      setImages((list) => [...list, data as InlineImage])
+      setDirty(true)
+      setNotice('')
+      return data as InlineImage
+    },
+    // Deleting a picture also takes its line out of every text (that change is saved with the next "Simpan draf").
+    remove: async (image) => {
+      const draftId = await ensureSaved()
+      const result = draftId ? await api<{ ok: true }>('DELETE', `/api/submissions/${encodeURIComponent(draftId)}/images/${encodeURIComponent(image.id)}`) : null
+      if (!result) throw new Error('Naskah belum bisa disimpan, jadi gambar belum bisa dihapus.')
+      if (!result.ok) throw new Error(result.message)
+      if (usesImage(body, image.id) || nodes.some((node) => usesImage(node.text, image.id))) {
+        setBody((current) => removeMark(current, image.id))
+        setNodes((list) => list.map((node) => ({ ...node, text: removeMark(node.text, image.id) })))
+        setDirty(true)
+      }
+      setImages((list) => list.filter((item) => item.id !== image.id))
+      setNotice('')
+    },
   }
 
   const saveDraft = async () => {
@@ -270,30 +328,31 @@ export function Editor({ id }: { id: string | null }) {
           <CoverField id={saved?._id ?? null} cover={saved?.cover} onChange={(next) => setSaved((current) => (current ? { ...current, cover: next } : current))} disabled={locked} maxKb={settings.status === 'ready' ? settings.settings.coverMaxKb : 700} />
 
           {form === 'cyber' ? (
-            <label>
-              Naskah
-              <textarea
-                className="writer__body"
-                rows={16}
-                value={body}
-                onChange={(e) => change(setBody)(e.target.value)}
-                maxLength={LIMITS.body}
-                disabled={locked}
-              />
-              <small>
-                Satu baris kosong memisahkan bait (puisi) atau paragraf (cerpen). {body.length} / {LIMITS.body}
-              </small>
-            </label>
+            <TextWithImages
+              label="Naskah"
+              value={body}
+              onChange={change(setBody)}
+              maxLength={LIMITS.body}
+              imageApi={imageApi}
+              disabled={locked}
+              hint={
+                <small className="blocked__hint">
+                  Satu baris kosong memisahkan bait (puisi) atau paragraf (cerpen). Taruh kursor di tempat gambar akan muncul, lalu pilih "Tambah gambar di posisi
+                  kursor". Gambar bisa dinaikkan, diturunkan, atau dihapus.
+                </small>
+              }
+            />
           ) : locked ? (
             <div className="nodes__preview">
               <p className="writer__kind">Ceritamu</p>
-              <NodeReader slug={`naskah-${saved?._id ?? 'baru'}`} remember={false} nodes={nodes} mode={form === 'interactive' ? 'choice' : 'hyper'} poem={kind === 'hyperpoetry'} />
+              <NodeReader slug={`naskah-${saved?._id ?? 'baru'}`} remember={false} images={images} nodes={nodes} mode={form === 'interactive' ? 'choice' : 'hyper'} poem={kind === 'hyperpoetry'} />
             </div>
           ) : (
             <NodeEditor
               form={form}
               nodes={nodes}
               poem={kind === 'hyperpoetry'}
+              imageApi={imageApi}
               onChange={(next) => {
                 change(setNodes)(next)
               }}

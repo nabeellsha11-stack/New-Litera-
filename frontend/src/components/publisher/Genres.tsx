@@ -23,6 +23,7 @@ export function Genres() {
   const [draft, setDraft] = useState('')
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -58,6 +59,15 @@ export function Genres() {
     })
   }
 
+  const addDefaults = () =>
+    void run(async () => {
+      setNotice('')
+      const result = await api<{ added: number; total: number }>('POST', '/api/genres/defaults')
+      if (!result.ok) return { ok: false, message: result.message }
+      setNotice(result.data.added > 0 ? `${result.data.added} genre bawaan ditambahkan. Sekarang ada ${result.data.total} genre.` : 'Semua genre bawaan sudah ada.')
+      return { ok: true }
+    })
+
   const rename = (row: Row) =>
     void run(async () => {
       const result = await api<Row>('PUT', `/api/genres/${encodeURIComponent(row.slug)}`, { name: draft })
@@ -90,10 +100,18 @@ export function Genres() {
         </button>
       </form>
 
+      <div className="writer__actions">
+        <button type="button" className={state.status === 'ready' && state.list.length === 0 ? 'btn' : 'writer__link'} onClick={addDefaults} disabled={busy}>
+          Tambahkan genre bawaan
+        </button>
+        <small className="writer__meta">Romansa, Fantasi, Misteri, Horor, Religi, Alam, dan lainnya. Hanya menambah yang belum ada; genre yang sudah ada tidak diubah.</small>
+      </div>
+
       {error && <p className="writer__error" role="alert">{error}</p>}
+      {notice && <p className="writer__notice" role="status">{notice}</p>}
       {state.status === 'loading' && <p role="status">Memuat genre…</p>}
       {state.status === 'error' && <p className="writer__error" role="alert">{state.message}</p>}
-      {state.status === 'ready' && state.list.length === 0 && <p className="writer__empty">Belum ada genre. Tambahkan yang pertama di atas.</p>}
+      {state.status === 'ready' && state.list.length === 0 && <p className="writer__empty">Belum ada genre. Tambahkan genre bawaan, atau yang pertama di atas.</p>}
 
       {state.status === 'ready' && state.list.length > 0 && (
         <ul className="writer__list">

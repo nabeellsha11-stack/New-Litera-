@@ -4,12 +4,12 @@ const TITLE = 'Tempat Kata Menemukan Rumahnya.'
 
 // The three lines of the headline, and where each one sits in the drawing (viewBox units).
 const LINES = [
-  { text: 'Tempat Kata', y: 70 },
-  { text: 'Menemukan', y: 218 },
-  { text: 'Rumahnya.', y: 366 },
+  { text: 'Tempat Kata', y: 84 },
+  { text: 'Menemukan', y: 206 },
+  { text: 'Rumahnya.', y: 328 },
 ]
-const VIEW_BOX = '0 -40 560 470'
-const FONT = '"Playwrite ID"'
+const VIEW_BOX = '0 -8 560 400'
+const FONT = '"Allura"'
 
 /**
  * The headline in cursive handwriting. Each letter's outline is drawn by a pen, one after

@@ -6,6 +6,7 @@ import { formatDate, KIND_LABEL, SHOWN_LABEL, shownStatus, type Submission } fro
 import { Cover } from '../Cover'
 import { SkeletonRows } from '../Skeleton'
 import { NodeReader } from '../reader/NodeReader'
+import { TextBlocks } from '../reader/TextBlocks'
 import { WriterShell } from '../writer/WriterShell'
 import '../../reader.css'
 
@@ -79,7 +80,6 @@ export function ReviewPage({ id }: { id: string }) {
 
   const decidable = item?.status === 'submitted' || item?.status === 'in_review'
   const isPoem = item?.kind === 'puisi' || item?.kind === 'hyperpoetry'
-  const parts = (item?.body ?? '').split(/\n\s*\n/).filter(Boolean)
 
   return (
     <WriterShell role="publisher" wide>
@@ -116,9 +116,7 @@ export function ReviewPage({ id }: { id: string }) {
 
           {item.form === 'cyber' ? (
             <div className={`reader__text ${isPoem ? 'reader__text--poem' : 'reader__text--prose'} review__text`}>
-              {parts.map((part, i) => (
-                <p key={i}>{part}</p>
-              ))}
+              <TextBlocks text={item.body ?? ''} images={item.images} paragraph={(part, i) => <p key={i}>{part}</p>} />
             </div>
           ) : (
             // A story of parts: the publisher reads it the way a reader will, and can follow every path.
@@ -127,6 +125,7 @@ export function ReviewPage({ id }: { id: string }) {
                 slug={`tinjau-${item._id}`}
                 remember={false}
                 nodes={item.nodes ?? []}
+                images={item.images}
                 mode={item.form === 'interactive' ? 'choice' : 'hyper'}
                 poem={isPoem}
               />

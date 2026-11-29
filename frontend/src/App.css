@@ -258,8 +258,10 @@
 }
 
 .headline text {
-  font-family: 'Playwrite ID', 'Brush Script MT', cursive;
-  font-size: 72px;
+  font-family: 'Allura', 'Brush Script MT', cursive;
+  font-size: 108px;
+  letter-spacing: 1px;
+  word-spacing: 14px;
 }
 
 .headline tspan {

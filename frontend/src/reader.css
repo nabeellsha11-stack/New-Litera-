@@ -250,6 +250,48 @@
   }
 }
 
+/* A picture inside the text, on a line of its own between paragraphs. --fig-max is the tallest it may be. The width and the
+   aspect ratio come from the picture's stored size (set on the image by TextBlocks), so the room is kept while it loads and the
+   text, and the pages of page mode, do not move when it arrives. */
+.reader__figure {
+  --fig-max: min(75svh, 46rem);
+  margin: 2em auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.6em;
+  text-indent: 0;
+}
+
+.reader__figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+/* A picture whose size is not known keeps the plain limits (it cannot keep its room while loading). */
+.reader__figure img:not([data-sized]) {
+  max-height: var(--fig-max);
+  width: auto;
+}
+
+.reader__figure figcaption {
+  max-width: 34rem;
+  text-align: center;
+  font-size: 0.875em;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Page mode: a picture is never cut between two pages, and always fits on one. */
+.pager__flow .reader__figure {
+  --fig-max: max(8rem, calc(100svh - 18rem));
+  break-inside: avoid;
+}
+
 /* Hypertext and Interactive Fiction: one node at a time. */
 .story__node {
   min-height: 9em;

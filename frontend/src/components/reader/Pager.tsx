@@ -45,7 +45,14 @@ export function Pager({ children, size, onProgress }: Props) {
     observer.observe(v)
     // The text is cut again once the fonts are in, because they change how much fits on a page.
     void document.fonts?.ready.then(measure)
-    return () => observer.disconnect()
+    // ...and again when a picture in the text has arrived (a picture changes how much fits on a page). `load` does not bubble,
+    // so it is listened for in the capture phase.
+    const f = flow.current
+    f?.addEventListener('load', measure, true)
+    return () => {
+      observer.disconnect()
+      f?.removeEventListener('load', measure, true)
+    }
   }, [measure])
 
   const go = useCallback(
