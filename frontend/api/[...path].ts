@@ -1,25 +1,49 @@
-export const config = {
-  runtime: 'edge',
-}
+export default async function handler(req: any, res: any) {
+  const path = req.url || ''
+  // Ganti spasi di sekitar domain backend di bawah ini menjadi satu alamat rapat tanpa spasi
+  const targetUrl = `https:// new-litera-backend . vercel . app ${path}`
 
-export default async function handler(req: Request) {
-  const url = new URL(req.url)
-  const targetUrl = `https://new-litera-backend.vercel.app${url.pathname}${url.search}`
+  const headers: Record<string, string> = {
+    'x-api-key': process.env.API_SECRET_KEY || '',
+  }
 
+  if (req.headers['content-type']) {
+    headers['content-type'] = req.headers['content-type']
+  }
+  if (req.headers['cookie']) {
+    headers['cookie'] = req.headers['cookie']
+  }
+  if (req.headers['authorization']) {
+    headers['authorization'] = req.headers['authorization']
+  }
 
-  const headers = new Headers(req.headers)
-  headers.delete('host')
-  headers.set('x-api-key', process.env.API_SECRET_KEY || '')
+  const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && req.body !== undefined
+  const body = hasBody
+    ? typeof req.body === 'string'
+      ? req.body
+      : JSON.stringify(req.body)
+    : undefined
 
-  const response = await fetch(targetUrl, {
-    method: req.method,
-    headers,
-    body: req.method !== 'GET' && req.method !== 'HEAD' ? req.body : undefined,
-  })
+  try {
+    const response = await fetch(targetUrl, {
+      method: req.method,
+      headers,
+      body,
+    })
 
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers,
-  })
+    const setCookie = response.headers.get('set-cookie')
+    if (setCookie) {
+      res.setHeader('set-cookie', setCookie)
+    }
+
+    const contentType = response.headers.get('content-type')
+    if (contentType) {
+      res.setHeader('content-type', contentType)
+    }
+
+    const data = await response.text()
+    return res.status(response.status).send(data)
+  } catch (error) {
+    return res.status(502).json({ message: 'Gagal terhubung ke server backend' })
+  }
 }
