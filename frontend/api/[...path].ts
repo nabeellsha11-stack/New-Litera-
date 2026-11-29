@@ -1,7 +1,7 @@
 export default async function handler(req: any, res: any) {
   const path = req.url || ''
   // Ganti spasi di sekitar domain backend di bawah ini menjadi satu alamat rapat tanpa spasi
-  const targetUrl = `https:// new-litera-backend . vercel . app ${path}`
+  const targetUrl = `https://new-litera-backend.vercel.app${path}`
 
   const headers: Record<string, string> = {
     'x-api-key': process.env.API_SECRET_KEY || '',
