@@ -12,10 +12,15 @@ import { paymentsRouter } from './routes/payments';
 import { settingsRouter } from './routes/settings';
 import { reviewRouter } from './routes/review';
 import { submissionsRouter } from './routes/submissions';
+import { usersRouter } from './routes/users';
 import { worksRouter } from './routes/works';
+import { langMiddleware, msg } from './lib/i18n';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// From here on, every answer uses the language of the request (the `lang` cookie): see lib/i18n.ts.
+app.use(langMiddleware);
 
 // Manuscripts can be long, so this route may take a bigger body. It must come before the general
 // JSON reader below, which would otherwise refuse anything over 100 kb first.
@@ -29,7 +34,7 @@ app.use(express.json({ limit: '100kb' }));
 
 // Rute Dasar (Root Route)
 app.get('/', (req: Request, res: Response) => {
-    res.json({ message: 'Server backend New_Litera berjalan lancar!' });
+    res.json({ message: msg('server.the-new-litera-backend-server') });
 });
 
 // Cek koneksi database (1 = terhubung)
@@ -47,15 +52,16 @@ app.use('/api/genres', genresRouter);
 app.use('/api/payments', paymentsRouter);
 app.use('/api/me', meRouter);
 app.use('/api/review', reviewRouter);
+app.use('/api/users', usersRouter);
 
 // Errors nobody handled, answered in JSON. A bad request (broken JSON, a body that is too big) is the
 // visitor's mistake; anything else is ours: log it and never show the details to the visitor.
 app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     const status = (error as { status?: number }).status;
-    if (status === 413) return void res.status(413).json({ message: 'Permintaan terlalu besar.' });
-    if (status && status >= 400 && status < 500) return void res.status(status).json({ message: 'Permintaan tidak valid.' });
+    if (status === 413) return void res.status(413).json({ message: msg('server.the-request-is-too-large') });
+    if (status && status >= 400 && status < 500) return void res.status(status).json({ message: msg('common.the-request-is-not-valid') });
     console.error(error);
-    res.status(500).json({ message: 'Terjadi kesalahan di server.' });
+    res.status(500).json({ message: msg('server.something-went-wrong-on-the') });
 });
 
 // Hubungkan database dulu, baru jalankan server

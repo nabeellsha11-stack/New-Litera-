@@ -41,7 +41,7 @@ export const DEFAULT_GENRES = [
  */
 export async function addDefaultGenres(): Promise<{ added: number; total: number }> {
     const known = new Set((await Genre.find().select('slug').lean()).map((genre) => genre.slug));
-    const missing = DEFAULT_GENRES.map((name) => ({ name, slug: slugify(name, 'genre', 30) })).filter((genre) => !known.has(genre.slug));
+    const missing = DEFAULT_GENRES.map((name) => ({ name: name.toLowerCase(), slug: slugify(name, 'genre', 30) })).filter((genre) => !known.has(genre.slug));
     let added = 0;
     for (const genre of missing) {
         try {

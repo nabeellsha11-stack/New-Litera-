@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '../i18n'
 
 type Theme = 'light' | 'dark'
 
@@ -6,6 +7,7 @@ type Theme = 'light' | 'dark'
 const readTheme = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
 
 export function ThemeToggle() {
+  const t = useT()
   const [theme, setTheme] = useState<Theme>(readTheme)
 
   const toggle = () => {
@@ -20,7 +22,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="icon-link" onClick={toggle} aria-pressed={theme === 'dark'} aria-label="Mode malam">
+    <button type="button" className="icon-link" onClick={toggle} aria-pressed={theme === 'dark'} aria-label={t('theme.night')}>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {theme === 'dark' ? (
           <>

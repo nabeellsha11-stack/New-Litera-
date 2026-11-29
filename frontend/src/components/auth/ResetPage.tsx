@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useT } from '../../i18n'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
 import { AuthFrame } from './AuthFrame'
@@ -8,6 +9,7 @@ const LOGIN: Record<Role, string> = { reader: '/masuk', writer: '/masuk-penulis'
 
 /** The page the emailed link opens (/atur-ulang-sandi?token=...): choose a new password. */
 export function ResetPage() {
+  const t = useT()
   const token = new URLSearchParams(window.location.search).get('token') ?? ''
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
@@ -16,13 +18,13 @@ export function ResetPage() {
   const [role, setRole] = useState<Role | null>(null)
 
   useEffect(() => {
-    document.title = 'Kata sandi baru · NewLitera'
-  }, [])
+    document.title = t('reset.docTitle')
+  }, [t])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
-    if (password !== again) return setError('Kedua kata sandi harus sama.')
+    if (password !== again) return setError(t('reset.mismatch'))
     setBusy(true)
     setError('')
     const result = await api<{ ok: true; role: Role }>('POST', '/api/auth/reset', { token, password })
@@ -32,36 +34,36 @@ export function ResetPage() {
   }
 
   return (
-    <AuthFrame kind="Akun" title="Kata sandi baru">
+    <AuthFrame kind={t('forgot.kind')} title={t('reset.title')}>
       {role ? (
         <>
           <p className="auth__note" role="status">
-            Kata sandimu sudah diganti. Semua perangkat yang tadi masuk sudah dikeluarkan. Silakan masuk dengan kata sandi baru.
+            {t('reset.done')}
           </p>
           <div className="auth__actions">
             <Link to={LOGIN[role]} className="btn">
-              Masuk
+              {t('common.login')}
             </Link>
           </div>
         </>
       ) : !token ? (
         <>
           <p className="auth__error" role="alert">
-            Tautan ini tidak lengkap. Minta tautan baru.
+            {t('reset.incomplete')}
           </p>
           <Link to="/lupa-sandi" className="auth__link">
-            Minta tautan baru
+            {t('reset.askNew')}
           </Link>
         </>
       ) : (
         <form onSubmit={submit} noValidate>
           <label>
-            Kata sandi baru
+            {t('reset.new')}
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
-            <small>Paling sedikit 8 karakter.</small>
+            <small>{t('auth.passwordHint')}</small>
           </label>
           <label>
-            Ulangi kata sandi baru
+            {t('reset.again')}
             <input type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" minLength={8} required />
           </label>
           {error && (
@@ -70,7 +72,7 @@ export function ResetPage() {
             </p>
           )}
           <button type="submit" className="btn" disabled={busy}>
-            {busy ? 'Sebentar…' : 'Simpan kata sandi'}
+            {busy ? t('common.wait') : t('reset.save')}
           </button>
         </form>
       )}

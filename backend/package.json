@@ -11,7 +11,8 @@
     "clean-test": "tsx scripts/cleanTestData.ts",
     "setup-db": "tsx scripts/setupDb.ts",
     "seed": "tsx seed.ts",
-    "make-publisher": "tsx scripts/makePublisher.ts"
+    "make-publisher": "tsx scripts/makePublisher.ts",
+    "lowercase-genres": "tsx scripts/lowercaseGenres.ts"
   },
   "keywords": [],
   "author": "",

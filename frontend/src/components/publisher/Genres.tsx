@@ -1,7 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { reloadGenres } from '../../hooks/useGenres'
+import { reloadGenres, showGenre } from '../../hooks/useGenres'
 import { useAuth } from '../../hooks/useAuth'
+import { useListQuery, usePagedList } from '../../hooks/usePagedList'
+import { useT } from '../../i18n'
 import { api } from '../../lib/api'
+import { Paging } from '../Paging'
+import { SearchBox } from '../SearchBox'
 import { WriterShell } from '../writer/WriterShell'
 
 interface Row {
@@ -9,15 +13,18 @@ interface Row {
   slug: string
   works: number
   manuscripts: number
+  /** Who added it: the publisher, or a writer (while writing). */
+  source?: 'publisher' | 'writer'
 }
-
-type State = { status: 'loading' } | { status: 'ready'; list: Row[] } | { status: 'error'; message: string }
 
 /** The genre list: the publisher adds, renames and deletes genres. Writers pick from this list (up to three per work). */
 export function Genres() {
+  const t = useT()
   const auth = useAuth()
   const isPublisher = auth.status === 'ready' && auth.user?.role === 'publisher'
-  const [state, setState] = useState<State>({ status: 'loading' })
+  // The server sends one page at a time, searched by name (the list may grow very long).
+  const [query, setQuery] = useListQuery({ cari: '' })
+  const list = usePagedList<Row>(isPublisher ? '/api/genres/usage' : null, { q: query.cari })
   const [name, setName] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -27,18 +34,14 @@ export function Genres() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    document.title = 'Genre · Ruang penerbit · NewLitera'
-  }, [])
+    document.title = t('gen.docTitle')
+  }, [t])
 
-  const load = async () => {
-    const result = await api<Row[]>('GET', '/api/genres/usage')
-    setState(result.ok ? { status: 'ready', list: result.data } : { status: 'error', message: result.message })
+  // After a change: ask the page again, and tell the rest of the site (the pickers and the filters) that the list changed.
+  const load = () => {
+    list.reload()
     void reloadGenres()
   }
-
-  useEffect(() => {
-    if (isPublisher) void load()
-  }, [isPublisher])
 
   const run = async (job: () => Promise<{ ok: boolean; message?: string }>) => {
     if (busy) return
@@ -46,7 +49,7 @@ export function Genres() {
     setError('')
     const result = await job()
     setBusy(false)
-    if (!result.ok) return setError(result.message ?? 'Gagal. Coba lagi.')
+    if (!result.ok) return setError(result.message ?? t('err.generic'))
     await load()
   }
 
@@ -64,7 +67,7 @@ export function Genres() {
       setNotice('')
       const result = await api<{ added: number; total: number }>('POST', '/api/genres/defaults')
       if (!result.ok) return { ok: false, message: result.message }
-      setNotice(result.data.added > 0 ? `${result.data.added} genre bawaan ditambahkan. Sekarang ada ${result.data.total} genre.` : 'Semua genre bawaan sudah ada.')
+      setNotice(result.data.added > 0 ? t('gen.added', { added: result.data.added, total: result.data.total }) : t('gen.allThere'))
       return { ok: true }
     })
 
@@ -85,37 +88,38 @@ export function Genres() {
   return (
     <WriterShell role="publisher">
       <div>
-        <p className="writer__kind">Ruang penerbit</p>
-        <h1>Genre</h1>
+        <p className="writer__kind">{t('rl.kind')}</p>
+        <h1>{t('gen.title')}</h1>
       </div>
-      <p className="writer__lead">Penulis memilih satu sampai tiga genre untuk setiap karya, dari daftar ini. Pembaca bisa menyaring perpustakaan berdasarkan genre. Setelah daftar ini ada, naskah baru wajib memilih sedikitnya satu genre.</p>
+      <p className="writer__lead">{t('gen.lead')}</p>
 
       <form className="settings fieldrow" onSubmit={add} style={{ alignItems: 'end', gridTemplateColumns: 'minmax(12rem, 1fr) auto' }}>
         <label>
-          Genre baru
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Misalnya: Romansa" />
+          {t('gen.new')}
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder={t('gen.placeholder')} />
         </label>
         <button type="submit" className="btn" disabled={busy || name.trim().length < 2}>
-          Tambah
+          {t('gen.add')}
         </button>
       </form>
 
       <div className="writer__actions">
-        <button type="button" className={state.status === 'ready' && state.list.length === 0 ? 'btn' : 'writer__link'} onClick={addDefaults} disabled={busy}>
-          Tambahkan genre bawaan
+        <button type="button" className={list.status === 'ready' && list.total === 0 && !query.cari ? 'btn' : 'writer__link'} onClick={addDefaults} disabled={busy}>
+          {t('gen.defaults')}
         </button>
-        <small className="writer__meta">Romansa, Fantasi, Misteri, Horor, Religi, Alam, dan lainnya. Hanya menambah yang belum ada; genre yang sudah ada tidak diubah.</small>
+        <small className="writer__meta">{t('gen.defaultsHint')}</small>
       </div>
 
       {error && <p className="writer__error" role="alert">{error}</p>}
       {notice && <p className="writer__notice" role="status">{notice}</p>}
-      {state.status === 'loading' && <p role="status">Memuat genre…</p>}
-      {state.status === 'error' && <p className="writer__error" role="alert">{state.message}</p>}
-      {state.status === 'ready' && state.list.length === 0 && <p className="writer__empty">Belum ada genre. Tambahkan genre bawaan, atau yang pertama di atas.</p>}
+      <SearchBox value={query.cari} onChange={(cari) => { setQuery({ cari }); list.first() }} label={t('gen.search')} />
+      {list.status === 'loading' && list.items.length === 0 && <p role="status">{t('gen.loading')}</p>}
+      {list.status === 'error' && <p className="writer__error" role="alert">{list.error}</p>}
+      {list.status === 'ready' && list.items.length === 0 && <p className="writer__empty">{query.cari ? t('gen.noMatch') : t('gen.empty')}</p>}
 
-      {state.status === 'ready' && state.list.length > 0 && (
-        <ul className="writer__list">
-          {state.list.map((row) => (
+      {list.items.length > 0 && (
+        <ul className="writer__list" id="daftar" aria-busy={list.status === 'loading'}>
+          {list.items.map((row) => (
             <li key={row.slug} className="writer__row" style={{ gridTemplateColumns: '1fr auto' }}>
               {editing === row.slug ? (
                 <form
@@ -125,40 +129,41 @@ export function Genres() {
                     rename(row)
                   }}
                 >
-                  <input aria-label={`Nama baru untuk ${row.name}`} className="genres__input" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={30} autoFocus />
+                  <input aria-label={t('gen.renameAria', { name: row.name })} className="genres__input" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={30} autoFocus />
                   <button type="submit" className="writer__link" disabled={busy}>
-                    Simpan
+                    {t('common.save')}
                   </button>
                   <button type="button" className="writer__link writer__link--quiet" onClick={() => setEditing(null)}>
-                    Batal
+                    {t('common.cancel')}
                   </button>
                 </form>
               ) : (
                 <span>
-                  <span className="writer__title">{row.name}</span>
+                  <span className="writer__title">{showGenre(row.name)}</span>
                   <span className="writer__meta" style={{ display: 'block' }}>
-                    dipakai {row.works} karya terbit dan {row.manuscripts} naskah
+                    {t('gen.usage', { works: row.works, manuscripts: row.manuscripts })}
+                    {row.source === 'writer' && ` · ${t('gen.byWriter')}`}
                   </span>
                 </span>
               )}
               {editing !== row.slug && (
                 <span className="writer__actions">
                   <button type="button" className="writer__link" onClick={() => { setEditing(row.slug); setDraft(row.name); setConfirming(null) }}>
-                    Ganti nama
+                    {t('gen.rename')}
                   </button>
                   {confirming === row.slug ? (
-                    <span className="writer__confirm" role="alertdialog" aria-label="Hapus genre?">
-                      <span>Genre ini dilepas dari {row.works + row.manuscripts} karya dan naskah. Hapus?</span>
+                    <span className="writer__confirm" role="alertdialog" aria-label={t('gen.deleteAria')}>
+                      <span>{t('gen.deleteAsk', { n: row.works + row.manuscripts })}</span>
                       <button type="button" className="writer__link" onClick={() => remove(row)}>
-                        Ya, hapus
+                        {t('common.yesDelete')}
                       </button>
                       <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(null)}>
-                        Batal
+                        {t('common.cancel')}
                       </button>
                     </span>
                   ) : (
                     <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(row.slug)}>
-                      Hapus
+                      {t('common.delete')}
                     </button>
                   )}
                 </span>
@@ -167,6 +172,7 @@ export function Genres() {
           ))}
         </ul>
       )}
+      {list.status !== 'error' && <Paging page={list.page} pages={list.pages} per={list.per} total={list.total} onPage={list.setPage} onPer={list.setPer} noun={t('noun.genres')} anchor="daftar" />}
     </WriterShell>
   )
 }

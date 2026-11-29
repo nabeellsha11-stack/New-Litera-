@@ -3,7 +3,8 @@ import { genreName, useGenres } from '../../hooks/useGenres'
 import { useAuth } from '../../hooks/useAuth'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
-import { FORM_LABEL, formatDate, KIND_LABEL } from '../../lib/submissions'
+import { useT, type Key } from '../../i18n'
+import { formatDate } from '../../lib/submissions'
 import type { Cover as CoverData, Form, Kind } from '../../data/works'
 import { usePaging } from '../../hooks/usePaging'
 import { Cover } from '../Cover'
@@ -24,15 +25,15 @@ interface Item {
 }
 
 type State = { status: 'loading' } | { status: 'ready'; list: Item[] } | { status: 'error'; message: string }
-const TABS = [
-  { key: 'all', label: 'Semua' },
-  { key: 'published', label: 'Terbit' },
-  { key: 'unpublished', label: 'Diturunkan' },
+const TABS: { key: string; label: Key }[] = [
+  { key: 'all', label: 'cat.all' },
+  { key: 'published', label: 'status.published' },
+  { key: 'unpublished', label: 'status.unpublished' },
 ]
-const STATUS_LABEL = { draft: 'Draf', published: 'Terbit', unpublished: 'Diturunkan' }
 
 /** The publisher's library: every work, with a way to edit it, take it down, or put it back. */
 export function Catalog() {
+  const t = useT()
   const auth = useAuth()
   const isPublisher = auth.status === 'ready' && auth.user?.role === 'publisher'
   const genres = useGenres()
@@ -42,8 +43,8 @@ export function Catalog() {
   const [confirming, setConfirming] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = 'Karya · Ruang penerbit · NewLitera'
-  }, [])
+    document.title = t('cat.docTitle')
+  }, [t])
 
   useEffect(() => {
     if (!isPublisher) return
@@ -71,15 +72,15 @@ export function Catalog() {
   return (
     <WriterShell role="publisher">
       <div>
-        <p className="writer__kind">Ruang penerbit</p>
-        <h1>Karya di perpustakaan</h1>
+        <p className="writer__kind">{t('rl.kind')}</p>
+        <h1>{t('cat.title')}</h1>
       </div>
-      <p className="writer__lead">Sunting karya yang sudah terbit, turunkan dari perpustakaan, atau terbitkan lagi. Karya yang diturunkan tidak hilang: hanya tidak tampil untuk pembaca.</p>
+      <p className="writer__lead">{t('cat.lead')}</p>
 
-      <div className="auth__tabs writer__tabs" role="group" aria-label="Kelompok karya">
+      <div className="auth__tabs writer__tabs" role="group" aria-label={t('cat.groupAria')}>
         {TABS.map((item) => (
           <button key={item.key} type="button" aria-pressed={tab === item.key} onClick={() => { setTab(item.key); paging.setPage(1) }}>
-            {item.label} ({list.filter((entry) => item.key === 'all' || entry.status === item.key).length})
+            {t(item.label)} ({list.filter((entry) => item.key === 'all' || entry.status === item.key).length})
           </button>
         ))}
       </div>
@@ -87,7 +88,7 @@ export function Catalog() {
       {state.status === 'loading' && <SkeletonRows count={5} />}
       {state.status === 'error' && <p className="writer__error" role="alert">{state.message}</p>}
       {error && <p className="writer__error" role="alert">{error}</p>}
-      {state.status === 'ready' && shown.length === 0 && <p className="writer__empty">Tidak ada karya di kelompok ini.</p>}
+      {state.status === 'ready' && shown.length === 0 && <p className="writer__empty">{t('cat.empty')}</p>}
 
       {shown.length > 0 && (
         <ul className="writer__list" id="daftar">
@@ -99,39 +100,39 @@ export function Catalog() {
                 </span>
                 <span className="writer__title">{item.title}</span>
                 <span className="writer__meta">
-                  oleh {item.author} · {FORM_LABEL[item.form]} · {KIND_LABEL[item.kind]} · diubah {formatDate(item.updatedAt)}
+                  {t('reader.by', { name: item.author })} · {t(`form.${item.form}`)} · {t(`kind.${item.kind}`)} · {t('dash.changed', { date: formatDate(item.updatedAt) })}
                   {item.genres.length > 0 && ` · ${item.genres.map((slug) => genreName(genres, slug)).join(', ')}`}
                 </span>
-                <span className={`writer__chip writer__chip--${item.status}`}>{STATUS_LABEL[item.status]}</span>
+                <span className={`writer__chip writer__chip--${item.status}`}>{t(`status.${item.status}`)}</span>
               </Link>
               <div className="writer__actions" style={{ paddingBottom: 14 }}>
                 <Link to={`/penerbit/karya/${encodeURIComponent(item.slug)}`} className="writer__link">
-                  Sunting
+                  {t('cat.edit')}
                 </Link>
                 {item.status === 'published' && (
                   <Link to={`/baca/${encodeURIComponent(item.slug)}`} className="writer__link writer__link--quiet">
-                    Baca
+                    {t('cat.read')}
                   </Link>
                 )}
                 {item.status === 'published' &&
                   (confirming === item.slug ? (
-                    <span className="writer__confirm" role="alertdialog" aria-label="Turunkan karya?">
-                      <span>Karya ini hilang dari perpustakaan sampai diterbitkan lagi. Turunkan?</span>
+                    <span className="writer__confirm" role="alertdialog" aria-label={t('cat.takeDownAria')}>
+                      <span>{t('cat.takeDownAsk')}</span>
                       <button type="button" className="writer__link" onClick={() => void move(item, 'unpublish')}>
-                        Ya, turunkan
+                        {t('cat.yesTakeDown')}
                       </button>
                       <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(null)}>
-                        Batal
+                        {t('common.cancel')}
                       </button>
                     </span>
                   ) : (
                     <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(item.slug)}>
-                      Turunkan
+                      {t('cat.takeDown')}
                     </button>
                   ))}
                 {item.status === 'unpublished' && (
                   <button type="button" className="writer__link" onClick={() => void move(item, 'republish')}>
-                    Terbitkan lagi
+                    {t('cat.republish')}
                   </button>
                 )}
               </div>
@@ -140,7 +141,7 @@ export function Catalog() {
         </ul>
       )}
 
-      {state.status === 'ready' && <Paging page={paging.page} pages={paging.pages} per={paging.per} total={shown.length} onPage={paging.setPage} onPer={paging.setPer} noun="karya" anchor="daftar" />}
+      {state.status === 'ready' && <Paging page={paging.page} pages={paging.pages} per={paging.per} total={shown.length} onPage={paging.setPage} onPer={paging.setPer} noun={t('noun.works')} anchor="daftar" />}
     </WriterShell>
   )
 }

@@ -170,3 +170,10 @@
   justify-items: start;
   min-height: 44px;
 }
+
+/* The language switch and the night-mode button, side by side in the bar. */
+.auth__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

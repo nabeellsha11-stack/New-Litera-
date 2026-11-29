@@ -1,3 +1,4 @@
+import { useT } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
@@ -6,10 +7,12 @@ import { Link, navigate } from '../../lib/router'
 import { rupiah } from '../../lib/site'
 import type { Form, Kind } from '../../data/works'
 import type { DraftNode } from '../../lib/nodes'
-import { FORM_KINDS, FORM_LABEL, formatDate, isPremium, KIND_LABEL, LIMITS, SHOWN_LABEL, shownStatus, type Submission } from '../../lib/submissions'
+import { FORM_KINDS, formatDate, isPremium, LIMITS, shownStatus, type Submission } from '../../lib/submissions'
 import { INLINE_BOX, prepareImage } from '../../lib/images'
 import { removeMark, usesImage, type InlineImage } from '../../lib/inlineImages'
+import { emptyEnglish, type EnglishVersion } from '../../lib/english'
 import { GenrePicker } from '../GenrePicker'
+import { EnglishFields } from './EnglishFields'
 import { CoverField } from './CoverField'
 import { NodeReader } from '../reader/NodeReader'
 import { NodeEditor } from './NodeEditor'
@@ -30,6 +33,7 @@ const toDraftNodes = (nodes: Submission['nodes']): DraftNode[] =>
  * Fiction are made of parts and use NodeEditor.
  */
 export function Editor({ id }: { id: string | null }) {
+  const t = useT()
   const auth = useAuth()
   const isWriter = auth.status === 'ready' && auth.user?.role === 'writer'
 
@@ -41,6 +45,9 @@ export function Editor({ id }: { id: string | null }) {
   const [genres, setGenres] = useState<string[]>([])
   const [body, setBody] = useState('')
   const [nodes, setNodes] = useState<DraftNode[]>([])
+  // The English version (optional) and which version the writer is looking at.
+  const [en, setEn] = useState<EnglishVersion>(emptyEnglish)
+  const [tab, setTab] = useState<'id' | 'en'>('id')
   // The pictures inside the text (up to 12 for the whole manuscript, in any of its texts). They are stored on their own; the text
   // points to each with a {{gambar:id}} line. TextWithImages puts them in the text, moves and removes them.
   const [images, setImages] = useState<InlineImage[]>([])
@@ -62,8 +69,8 @@ export function Editor({ id }: { id: string | null }) {
   const owesFee = saved?.status === 'accepted' && isPremium(saved.form) && typeof fee === 'number' && fee > 0
 
   useEffect(() => {
-    document.title = `${id ? 'Naskah' : 'Naskah baru'} · NewLitera`
-  }, [id])
+    document.title = id ? t('ed.docTitle') : t('ed.docTitleNew')
+  }, [id, t])
 
   useEffect(() => {
     if (!isWriter || id === null || saved?._id === id) return
@@ -82,6 +89,7 @@ export function Editor({ id }: { id: string | null }) {
       setBody(found.body ?? '')
       setNodes(toDraftNodes(found.nodes))
       setImages(found.images ?? [])
+      setEn({ ...emptyEnglish(), ...(found.en ?? {}) })
     })
     return () => {
       active = false
@@ -114,7 +122,7 @@ export function Editor({ id }: { id: string | null }) {
   const save = async (): Promise<Submission | null> => {
     setError('')
     // The pictures themselves are added and removed by their own calls; only their descriptions go with the draft.
-    const fields = { title, form, kind, excerpt, genres, body, nodes, images: images.map(({ id: imageId, alt }) => ({ id: imageId, alt })) }
+    const fields = { title, form, kind, excerpt, genres, body, nodes, en, images: images.map(({ id: imageId, alt }) => ({ id: imageId, alt })) }
     const result = ownId.current
       ? await api<Submission>('PUT', `/api/submissions/${ownId.current}`, fields)
       : await api<Submission>('POST', '/api/submissions', fields)
@@ -155,10 +163,10 @@ export function Editor({ id }: { id: string | null }) {
     upload: async (file) => {
       const blob = await prepareImage(file, settings.status === 'ready' ? settings.settings.coverMaxKb : 700, INLINE_BOX)
       const draftId = await ensureSaved()
-      if (!draftId) throw new Error('Naskah belum bisa disimpan, jadi gambar belum bisa ditambahkan. Periksa judul dan isian lain di atas.')
+      if (!draftId) throw new Error(t('ed.cannotSaveForImage'))
       const res = await fetch(`/api/submissions/${encodeURIComponent(draftId)}/images`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(typeof data.message === 'string' ? data.message : 'Gambar tidak bisa disimpan.')
+      if (!res.ok) throw new Error(typeof data.message === 'string' ? data.message : t('img.cannotSave'))
       setImages((list) => [...list, data as InlineImage])
       setDirty(true)
       setNotice('')
@@ -168,11 +176,12 @@ export function Editor({ id }: { id: string | null }) {
     remove: async (image) => {
       const draftId = await ensureSaved()
       const result = draftId ? await api<{ ok: true }>('DELETE', `/api/submissions/${encodeURIComponent(draftId)}/images/${encodeURIComponent(image.id)}`) : null
-      if (!result) throw new Error('Naskah belum bisa disimpan, jadi gambar belum bisa dihapus.')
+      if (!result) throw new Error(t('ed.cannotSaveForRemove'))
       if (!result.ok) throw new Error(result.message)
-      if (usesImage(body, image.id) || nodes.some((node) => usesImage(node.text, image.id))) {
+      if (usesImage(body, image.id) || nodes.some((node) => usesImage(node.text, image.id)) || usesImage(en.body, image.id) || en.nodes.some((node) => usesImage(node.text, image.id))) {
         setBody((current) => removeMark(current, image.id))
         setNodes((list) => list.map((node) => ({ ...node, text: removeMark(node.text, image.id) })))
+        setEn((current) => ({ ...current, body: removeMark(current.body, image.id), nodes: current.nodes.map((node) => ({ ...node, text: removeMark(node.text, image.id) })) }))
         setDirty(true)
       }
       setImages((list) => list.filter((item) => item.id !== image.id))
@@ -185,7 +194,7 @@ export function Editor({ id }: { id: string | null }) {
     setBusy(true)
     const result = await save()
     setBusy(false)
-    if (result) setNotice('Draf tersimpan.')
+    if (result) setNotice(t('ed.draftSaved'))
   }
 
   const send = async () => {
@@ -219,15 +228,15 @@ export function Editor({ id }: { id: string | null }) {
           className="writer__link"
           onClick={(event) => {
             // Leaving through a link in the page does not trigger the browser's own warning.
-            if (dirty && !window.confirm('Perubahan belum disimpan. Tinggalkan halaman ini?')) event.preventDefault()
+            if (dirty && !window.confirm(t('we.leave'))) event.preventDefault()
           }}
         >
-          ← Naskahmu
+          {t('ed.back')}
         </Link>
       </p>
-      <h1>{id ? 'Naskah' : 'Naskah baru'}</h1>
+      <h1>{id ? t('ed.title') : t('dash.new')}</h1>
 
-      {loading && !error && <p role="status">Memuat naskah…</p>}
+      {loading && !error && <p role="status">{t('ed.loading')}</p>}
 
       {!loading && (
         <form
@@ -239,70 +248,83 @@ export function Editor({ id }: { id: string | null }) {
         >
           {rejected && saved && (
             <div className="writer__banner" role="status">
-              <strong>{SHOWN_LABEL[shownStatus(saved)]}</strong>
-              {saved.submittedAt && <span> · dikirim {formatDate(saved.submittedAt)}</span>}
-              {saved.reviewNote && <p>Catatan penerbit: {saved.reviewNote}</p>}
-              <p>Kamu boleh memperbaiki naskah ini, lalu mengirimnya lagi.</p>
+              <strong>{t(`status.${shownStatus(saved)}`)}</strong>
+              {saved.submittedAt && <span> · {t('rl.sent', { date: formatDate(saved.submittedAt) })}</span>}
+              {saved.reviewNote && <p>{t('dash.note', { note: saved.reviewNote })}</p>}
+              <p>{t('ed.rejectedHint')}</p>
             </div>
           )}
           {locked && saved && (
             <div className="writer__banner" role="status">
-              <strong>{SHOWN_LABEL[shownStatus(saved)]}</strong>
-              {saved.submittedAt && <span> · dikirim {formatDate(saved.submittedAt)}</span>}
+              <strong>{t(`status.${shownStatus(saved)}`)}</strong>
+              {saved.submittedAt && <span> · {t('rl.sent', { date: formatDate(saved.submittedAt) })}</span>}
               {saved.status === 'accepted' || saved.status === 'paid' ? (
                 <p>
                   {owesFee
-                    ? `Naskahmu diterima. Karena memakai fitur premium, ada biaya satu kali sebesar ${rupiah(fee as number)}. Setelah dibayar, penerbit menerbitkannya.`
+                    ? t('ed.owesFee', { fee: rupiah(fee as number) })
                     : saved.status === 'paid'
-                      ? 'Biaya sudah dibayar. Penerbit akan menerbitkan naskahmu.'
-                      : 'Naskahmu diterima. Penerbit akan menerbitkannya.'}
+                      ? t('ed.paid')
+                      : t('ed.accepted')}
                 </p>
               ) : (
-                <p>Naskah yang sudah dikirim tidak bisa diubah sampai penerbit menjawab.</p>
+                <p>{t('ed.locked')}</p>
               )}
               {owesFee && saved && (
                 <p>
                   <Link to={`/penulis/naskah/${saved._id}/bayar`} className="btn">
-                    Bayar biaya premium
+                    {t('ed.payFee')}
                   </Link>
                 </p>
               )}
-              {saved.reviewNote && <p>Catatan penerbit: {saved.reviewNote}</p>}
+              {saved.reviewNote && <p>{t('dash.note', { note: saved.reviewNote })}</p>}
               {saved.status === 'published' && saved.workSlug && saved.workStatus !== 'unpublished' && (
                 <p>
                   <Link to={`/baca/${encodeURIComponent(saved.workSlug)}`} className="writer__link">
-                    Baca di perpustakaan →
+                    {t('dash.readInLib')}
                   </Link>
                 </p>
               )}
-              {saved.status === 'published' && saved.workStatus === 'unpublished' && <p>Karya ini diturunkan oleh penerbit dan tidak tampil di perpustakaan.</p>}
+              {saved.status === 'published' && saved.workStatus === 'unpublished' && <p>{t('dash.takenDown')}</p>}
             </div>
           )}
 
+          <div className="auth__tabs writer__versions" role="group" aria-label={t('ev.tabsAria')}>
+            <button type="button" aria-pressed={tab === 'id'} onClick={() => setTab('id')}>
+              {t('ev.tabId')}
+            </button>
+            <button type="button" aria-pressed={tab === 'en'} onClick={() => setTab('en')}>
+              {t('ev.tabEn')}
+            </button>
+          </div>
+
+          {tab === 'en' ? (
+            <EnglishFields form={form} nodes={nodes} body={body} en={en} onChange={(next) => change(setEn)(next)} imageApi={imageApi} disabled={locked} />
+          ) : (
+            <>
           <label>
-            Judul
+            {t('field.title')}
             <input value={title} onChange={(e) => change(setTitle)(e.target.value)} maxLength={LIMITS.title} disabled={locked} required />
           </label>
 
           <div className="writer__pair">
             <label>
-              Bentuk
+              {t('ed.form')}
               <select value={form} onChange={(e) => changeForm(e.target.value as Form)} disabled={locked}>
                 {FORMS.map((item) => (
                   <option key={item} value={item}>
-                    {FORM_LABEL[item]}
+                    {t(`form.${item}`)}
                   </option>
                 ))}
               </select>
-              {!locked && <small>Mengganti bentuk membuang isi bentuk sebelumnya saat disimpan.</small>}
+              {!locked && <small>{t('ed.formHint')}</small>}
             </label>
             <label>
-              Jenis
+              {t('ed.kind')}
               <select value={kind} onChange={(e) => change(setKind)(e.target.value as Kind | '')} disabled={locked}>
-                <option value="">Pilih jenis…</option>
+                <option value="">{t('ed.chooseKind')}</option>
                 {FORM_KINDS[form].map((item) => (
                   <option key={item} value={item}>
-                    {KIND_LABEL[item]}
+                    {t(`kind.${item}`)}
                   </option>
                 ))}
               </select>
@@ -310,7 +332,7 @@ export function Editor({ id }: { id: string | null }) {
           </div>
 
           <label>
-            Kutipan pembuka
+            {t('field.excerpt')}
             <textarea
               rows={3}
               value={excerpt}
@@ -319,7 +341,7 @@ export function Editor({ id }: { id: string | null }) {
               disabled={locked}
             />
             <small>
-              Beberapa baris yang tampil di rak perpustakaan. {excerpt.length} / {LIMITS.excerpt}
+              {t('ed.excerptHint')} {excerpt.length} / {LIMITS.excerpt}
             </small>
           </label>
 
@@ -329,22 +351,19 @@ export function Editor({ id }: { id: string | null }) {
 
           {form === 'cyber' ? (
             <TextWithImages
-              label="Naskah"
+              label={t('field.text')}
               value={body}
               onChange={change(setBody)}
               maxLength={LIMITS.body}
               imageApi={imageApi}
               disabled={locked}
               hint={
-                <small className="blocked__hint">
-                  Satu baris kosong memisahkan bait (puisi) atau paragraf (cerpen). Taruh kursor di tempat gambar akan muncul, lalu pilih "Tambah gambar di posisi
-                  kursor". Gambar bisa dinaikkan, diturunkan, atau dihapus.
-                </small>
+                <small className="blocked__hint">{t('ed.textHint')}</small>
               }
             />
           ) : locked ? (
             <div className="nodes__preview">
-              <p className="writer__kind">Ceritamu</p>
+              <p className="writer__kind">{t('ed.yourStory')}</p>
               <NodeReader slug={`naskah-${saved?._id ?? 'baru'}`} remember={false} images={images} nodes={nodes} mode={form === 'interactive' ? 'choice' : 'hyper'} poem={kind === 'hyperpoetry'} />
             </div>
           ) : (
@@ -357,6 +376,9 @@ export function Editor({ id }: { id: string | null }) {
                 change(setNodes)(next)
               }}
             />
+          )}
+
+            </>
           )}
 
           {error && (
@@ -373,39 +395,39 @@ export function Editor({ id }: { id: string | null }) {
           {!locked && (
             <div className="writer__actions">
               <button type="submit" className="btn" disabled={busy}>
-                {busy ? 'Sebentar…' : rejected ? 'Simpan perbaikan' : 'Simpan draf'}
+                {busy ? t('common.wait') : rejected ? t('ed.saveFix') : t('ed.saveDraft')}
               </button>
 
               {confirming === 'send' ? (
-                <div className="writer__confirm" role="alertdialog" aria-label="Kirim ke penerbit?">
-                  <span>Setelah dikirim, naskah tidak bisa diubah sampai penerbit menjawab. Kirim sekarang?</span>
+                <div className="writer__confirm" role="alertdialog" aria-label={t('ed.sendAria')}>
+                  <span>{t('ed.sendAsk')}</span>
                   <button type="button" className="writer__link" onClick={() => void send()}>
-                    Ya, kirim
+                    {t('ed.yesSend')}
                   </button>
                   <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(null)}>
-                    Batal
+                    {t('common.cancel')}
                   </button>
                 </div>
               ) : (
                 <button type="button" className="writer__link" onClick={() => setConfirming('send')} disabled={busy}>
-                  {rejected ? 'Kirim lagi ke penerbit' : 'Kirim ke penerbit'}
+                  {rejected ? t('ed.sendAgain') : t('ed.send')}
                 </button>
               )}
 
               {ownId.current && confirming !== 'send' &&
                 (confirming === 'delete' ? (
-                  <div className="writer__confirm" role="alertdialog" aria-label="Hapus draf?">
-                    <span>{rejected ? 'Hapus naskah ini selamanya?' : 'Hapus draf ini selamanya?'}</span>
+                  <div className="writer__confirm" role="alertdialog" aria-label={t('ed.deleteAria')}>
+                    <span>{rejected ? t('ed.deleteAskRejected') : t('ed.deleteAskDraft')}</span>
                     <button type="button" className="writer__link" onClick={() => void remove()}>
-                      Ya, hapus
+                      {t('common.yesDelete')}
                     </button>
                     <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(null)}>
-                      Batal
+                      {t('common.cancel')}
                     </button>
                   </div>
                 ) : (
                   <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming('delete')} disabled={busy}>
-                    {rejected ? 'Hapus naskah' : 'Hapus draf'}
+                    {rejected ? t('ed.deleteRejected') : t('ed.deleteDraft')}
                   </button>
                 ))}
             </div>

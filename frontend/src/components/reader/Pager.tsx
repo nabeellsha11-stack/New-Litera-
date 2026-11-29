@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react'
+import { useT } from '../../i18n'
 
 // Space between two pages (pixels). It is never on screen; it only keeps the pages apart.
 const GAP = 64
@@ -18,6 +19,7 @@ interface Props {
  * readers and find-in-page still reach it.
  */
 export function Pager({ children, size, onProgress }: Props) {
+  const t = useT()
   const view = useRef<HTMLDivElement>(null)
   const flow = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -104,15 +106,15 @@ export function Pager({ children, size, onProgress }: Props) {
           {children}
         </div>
       </div>
-      <nav className="pager__nav" aria-label="Halaman">
+      <nav className="pager__nav" aria-label={t('pager.aria')}>
         <button type="button" className="story__step" onClick={() => go(-1)} disabled={current === 0}>
-          ← Sebelumnya
+          {t('pager.prev')}
         </button>
         <span className="pager__count" role="status">
-          Halaman {current + 1} dari {total}
+          {t('pager.count', { page: current + 1, total })}
         </span>
         <button type="button" className="story__step" onClick={() => go(1)} disabled={current >= total - 1}>
-          Berikutnya →
+          {t('pager.next')}
         </button>
       </nav>
     </>

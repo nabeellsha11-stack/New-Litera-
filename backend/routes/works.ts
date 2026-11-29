@@ -1,5 +1,6 @@
 import { Request, Response, Router } from 'express';
 import { FORMS, Work, type Form } from '../models/Work';
+import { msg } from '../lib/i18n';
 
 export const worksRouter = Router();
 
@@ -7,7 +8,7 @@ export const worksRouter = Router();
 // The full text (`body` and `nodes`) is left out here; the reader page fetches it for one work.
 worksRouter.get('/', async (req: Request, res: Response) => {
     const works = await Work.find({ status: 'published' })
-        .select('-body -nodes -images -status')
+        .select('-body -nodes -images -status -en.body -en.nodes')
         // Oldest first, so the books keep their place on the shelves.
         .sort({ createdAt: 1, _id: 1 })
         .lean();
@@ -22,7 +23,7 @@ const DEFAULT_PER_PAGE = 10;
 const MAX_PER_PAGE = 50;
 const SORTS = ['rating', 'reads', 'new', 'title'] as const;
 type Sort = (typeof SORTS)[number];
-const CARD = 'slug title author form kind excerpt genres cover reads ratingAvg ratingCount createdAt';
+const CARD = 'slug title author form kind excerpt genres en.title en.excerpt cover reads ratingAvg ratingCount createdAt';
 
 // Best first. Rated works come before unrated ones (an unrated work has an average of 0). Ties: the newer one.
 const ORDER: Record<Sort, Record<string, 1 | -1>> = {
@@ -53,7 +54,8 @@ worksRouter.get('/list', async (req: Request, res: Response) => {
         status: 'published' as const,
         ...(form ? { form } : {}),
         ...(genre ? { genres: genre } : {}),
-        ...(q ? { title: { $regex: escapeRegex(q), $options: 'i' } } : {}),
+        // A title is found by its Indonesian or its English name.
+        ...(q ? { $or: [{ title: { $regex: escapeRegex(q), $options: 'i' } }, { 'en.title': { $regex: escapeRegex(q), $options: 'i' } }] } : {}),
     };
     const total = await Work.countDocuments(filter);
     const pages = Math.max(1, Math.ceil(total / per));
@@ -70,7 +72,7 @@ worksRouter.get('/:slug', async (req: Request, res: Response) => {
         .select('-status')
         .lean();
     if (!work) {
-        res.status(404).json({ message: 'Karya tidak ditemukan.' });
+        res.status(404).json({ message: msg('common.work-not-found') });
         return;
     }
     res.json(work);

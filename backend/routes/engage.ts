@@ -5,6 +5,7 @@ import { Comment } from '../models/Comment';
 import { Like } from '../models/Like';
 import { Rating } from '../models/Rating';
 import { Work } from '../models/Work';
+import { msg } from '../lib/i18n';
 
 // What readers do with a published work: it is opened (counted), rated (1 to 5 stars) and commented on.
 // Anyone can read ratings and comments; rating and commenting need a reader account; a comment is deleted by its writer or by the publisher.
@@ -28,7 +29,7 @@ engageRouter.post('/:slug/read', async (req: Request, res: Response) => {
     if (seen.size > 5000) for (const [k, at] of seen) if (now - at > HALF_HOUR) seen.delete(k);
     if (now - (seen.get(key) ?? 0) < HALF_HOUR) return void res.json({ counted: false });
     const found = await Work.updateOne({ slug, status: 'published' }, { $inc: { reads: 1 } });
-    if (found.matchedCount === 0) return void res.status(404).json({ message: 'Karya tidak ditemukan.' });
+    if (found.matchedCount === 0) return void res.status(404).json({ message: msg('common.work-not-found') });
     seen.set(key, now);
     res.json({ counted: true });
 });
@@ -48,19 +49,19 @@ async function summary(slug: string, userId: unknown) {
 engageRouter.get('/:slug/engage', async (req: Request, res: Response) => {
     const user = await currentUser(req);
     const found = await summary(slugOf(req), user?._id ?? null);
-    if (!found) return void res.status(404).json({ message: 'Karya tidak ditemukan.' });
+    if (!found) return void res.status(404).json({ message: msg('common.work-not-found') });
     res.json(found);
 });
 
 /** Needs a logged-in READER. Answers 401 or 403 itself and returns null otherwise. */
 async function reader(req: Request, res: Response) {
     const user = await currentUser(req);
-    if (!user) return void res.status(401).json({ message: 'Masuk sebagai pembaca dulu.' });
-    if (user.role !== 'reader') return void res.status(403).json({ message: 'Hanya akun pembaca yang bisa menilai dan berkomentar.' });
+    if (!user) return void res.status(401).json({ message: msg('engage.log-in-as-a-reader') });
+    if (user.role !== 'reader') return void res.status(403).json({ message: msg('engage.only-reader-accounts-can-rate') });
     return user;
 }
 
-async function refreshRating(slug: string) {
+export async function refreshRating(slug: string) {
     const [row] = await Rating.aggregate<{ avg: number; n: number }>([{ $match: { slug } }, { $group: { _id: null, avg: { $avg: '$stars' }, n: { $sum: 1 } } }]);
     await Work.updateOne({ slug }, { ratingAvg: row ? Math.round(row.avg * 100) / 100 : 0, ratingCount: row?.n ?? 0 });
 }
@@ -70,8 +71,8 @@ engageRouter.put('/:slug/rating', async (req: Request, res: Response) => {
     if (!user) return;
     const slug = slugOf(req);
     const stars = req.body?.stars;
-    if (typeof stars !== 'number' || !Number.isInteger(stars) || stars < 1 || stars > 5) return void res.status(400).json({ message: 'Nilai harus 1 sampai 5 bintang.' });
-    if (!(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: 'Karya tidak ditemukan.' });
+    if (typeof stars !== 'number' || !Number.isInteger(stars) || stars < 1 || stars > 5) return void res.status(400).json({ message: msg('engage.the-rating-must-be-1') });
+    if (!(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: msg('common.work-not-found') });
     await Rating.updateOne({ user: user._id, slug }, { $set: { stars } }, { upsert: true });
     await refreshRating(slug);
     res.json(await summary(slug, user._id));
@@ -111,21 +112,21 @@ engageRouter.post('/:slug/comments', async (req: Request, res: Response) => {
     if (!user) return;
     const slug = slugOf(req);
     const text = typeof req.body?.text === 'string' ? req.body.text.trim().replace(/\n{3,}/g, '\n\n') : '';
-    if (text.length < COMMENT_MIN || text.length > COMMENT_MAX) return void res.status(400).json({ message: `Komentar harus ${COMMENT_MIN} sampai ${COMMENT_MAX} huruf.` });
-    if (!(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: 'Karya tidak ditemukan.' });
+    if (text.length < COMMENT_MIN || text.length > COMMENT_MAX) return void res.status(400).json({ message: msg('engage.the-comment-must-be-to', { COMMENT_MIN, COMMENT_MAX }) });
+    if (!(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: msg('common.work-not-found') });
     const recent = await Comment.countDocuments({ user: user._id, createdAt: { $gt: new Date(Date.now() - 10 * 60 * 1000) } });
-    if (recent >= COMMENTS_PER_10_MIN) return void res.status(429).json({ message: 'Terlalu banyak komentar. Coba lagi beberapa menit lagi.' });
+    if (recent >= COMMENTS_PER_10_MIN) return void res.status(429).json({ message: msg('engage.too-many-comments-try-again') });
     const created = await Comment.create({ user: user._id, slug, text });
     res.status(201).json({ id: String(created._id), text, name: user.name, createdAt: created.createdAt, canDelete: true });
 });
 
 engageRouter.delete('/:slug/comments/:id', async (req: Request, res: Response) => {
     const user = await currentUser(req);
-    if (!user) return void res.status(401).json({ message: 'Masuk dulu.' });
+    if (!user) return void res.status(401).json({ message: msg('engage.log-in-first') });
     const id = String(req.params.id);
     const comment = isValidObjectId(id) ? await Comment.findOne({ _id: id, slug: slugOf(req) }) : null;
-    if (!comment) return void res.status(404).json({ message: 'Komentar tidak ditemukan.' });
-    if (user.role !== 'publisher' && String(comment.user) !== String(user._id)) return void res.status(403).json({ message: 'Ini bukan komentarmu.' });
+    if (!comment) return void res.status(404).json({ message: msg('engage.comment-not-found') });
+    if (user.role !== 'publisher' && String(comment.user) !== String(user._id)) return void res.status(403).json({ message: msg('engage.this-is-not-your-comment') });
     await comment.deleteOne();
     res.json({ ok: true });
 });

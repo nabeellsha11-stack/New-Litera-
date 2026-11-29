@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { mulberry32 } from '../../art/rng'
-import { FORM_LABEL, KIND_LABEL, type Form, type Kind, type Work } from '../../data/works'
-import { useGenres } from '../../hooks/useGenres'
+import type { Form, Kind, Work } from '../../data/works'
+import { showGenre, useGenres } from '../../hooks/useGenres'
 import { useWorks } from '../../hooks/useWorks'
+import { useLang, useT } from '../../i18n'
+import { titleOf } from '../../lib/english'
 import { Link } from '../../lib/router'
 import '../../library.css'
 
@@ -69,6 +71,8 @@ interface Props {
  * exactly alike and the walk-in has no seam.
  */
 export function LibraryScene({ interactive = false, query = '', onQuery, genre = '', onGenre, selectedId = null, onSelect }: Props) {
+  const t = useT()
+  const lang = useLang()
   const works = useWorks()
   const genres = useGenres()
   const bays = useMemo(
@@ -84,7 +88,7 @@ export function LibraryScene({ interactive = false, query = '', onQuery, genre =
   const shelved = useMemo(() => new Set(bays.flatMap((bay) => bay.shelves.flatMap((shelf) => shelf.spines.flatMap((spine) => (spine.work ? [spine.work.id] : []))))), [bays])
   const onList = works.filter((work) => !shelved.has(work.id))
   // A book is lit when it matches the title typed and the genre chosen; with neither, nothing is dimmed.
-  const matches = (work: Work) => work.title.toLowerCase().includes(q) && (!genre || (work.genres ?? []).includes(genre))
+  const matches = (work: Work) => (work.title.toLowerCase().includes(q) || titleOf(work, lang).toLowerCase().includes(q)) && (!genre || (work.genres ?? []).includes(genre))
   const filtering = q !== '' || genre !== ''
   const found = filtering ? works.filter(matches).length : null
 
@@ -97,13 +101,13 @@ export function LibraryScene({ interactive = false, query = '', onQuery, genre =
 
       <div className="hall__sign">
         {/* The sign is the page title. The copy drawn in the doorway is only a picture. */}
-        {interactive ? <h1>Perpustakaan Digital</h1> : <span>Perpustakaan Digital</span>}
+        {interactive ? <h1>{t('lib.title')}</h1> : <span>{t('lib.title')}</span>}
       </div>
 
       <div className="hall__cases">
         {bays.map((bay) => (
-          <section className="case" key={bay.form} aria-label={FORM_LABEL[bay.form]}>
-            <h2 className="plate case__plate">{FORM_LABEL[bay.form]}</h2>
+          <section className="case" key={bay.form} aria-label={t(`form.${bay.form}`)}>
+            <h2 className="plate case__plate">{t(`form.${bay.form}`)}</h2>
             {bay.shelves.map((shelf, s) => (
               <div className="shelf" key={s}>
                 <ul className="shelf__books">
@@ -121,14 +125,14 @@ export function LibraryScene({ interactive = false, query = '', onQuery, genre =
                           <button
                             type="button"
                             className={className}
-                            aria-label={`${work.title}, oleh ${work.author}`}
+                            aria-label={t('lib.spineAria', { title: titleOf(work, lang), author: work.author })}
                             onClick={(event) => onSelect?.(work, event.currentTarget)}
                           >
-                            <span className="spine__title">{work.title}</span>
+                            <span className="spine__title">{titleOf(work, lang)}</span>
                           </button>
                         ) : (
                           <span className={className}>
-                            {work && <span className="spine__title">{work.title}</span>}
+                            {work && <span className="spine__title">{titleOf(work, lang)}</span>}
                           </span>
                         )}
                       </li>
@@ -136,7 +140,7 @@ export function LibraryScene({ interactive = false, query = '', onQuery, genre =
                   })}
                 </ul>
                 <div className="shelf__board" />
-                {shelf.kind && <span className="plate shelf__tag">{KIND_LABEL[shelf.kind]}</span>}
+                {shelf.kind && <span className="plate shelf__tag">{t(`kind.${shelf.kind}`)}</span>}
               </div>
             ))}
           </section>
@@ -146,35 +150,35 @@ export function LibraryScene({ interactive = false, query = '', onQuery, genre =
       <div className="hall__floor">
         <div className="catalogue">
           <div className="catalogue__card">
-            <label htmlFor={interactive ? 'katalog-cari' : undefined}>Katalog</label>
+            <label htmlFor={interactive ? 'katalog-cari' : undefined}>{t('lib.catalogue')}</label>
             {interactive ? (
               <input
                 id="katalog-cari"
                 type="search"
                 value={query}
                 onChange={(event) => onQuery?.(event.target.value)}
-                placeholder="Cari judul karya"
+                placeholder={t('lib.search')}
                 autoComplete="off"
               />
             ) : (
-              <span className="catalogue__input">Cari judul karya</span>
+              <span className="catalogue__input">{t('lib.search')}</span>
             )}
             {interactive && genres.length > 0 && (
-              <select className="catalogue__select" value={genre} onChange={(event) => onGenre?.(event.target.value)} aria-label="Saring menurut genre">
-                <option value="">Semua genre</option>
+              <select className="catalogue__select" value={genre} onChange={(event) => onGenre?.(event.target.value)} aria-label={t('lib.genreAria')}>
+                <option value="">{t('lib.allGenres')}</option>
                 {genres.map((item) => (
                   <option key={item.slug} value={item.slug}>
-                    {item.name}
+                    {showGenre(item.name)}
                   </option>
                 ))}
               </select>
             )}
             <span className="catalogue__count" aria-live="polite">
-              {found === null ? '' : `${found} naskah`}
+              {found === null ? '' : found === 1 ? t('lib.foundOne') : t('lib.found', { n: found })}
             </span>
             {interactive && (
               <Link className="catalogue__more" to={`/jelajah${q || genre ? `?${new URLSearchParams({ ...(q ? { cari: query.trim() } : {}), ...(genre ? { genre } : {}) })}` : ''}`}>
-                {onList.length > 0 ? `${onList.length} karya lain ada di daftar →` : 'Daftar semua karya →'}
+                {onList.length > 0 ? t('lib.moreOnList', { n: onList.length }) : t('lib.allList')}
               </Link>
             )}
           </div>

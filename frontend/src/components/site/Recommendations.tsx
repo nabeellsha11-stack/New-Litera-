@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { genreName, useGenres } from '../../hooks/useGenres'
 import { useReaderRedirect } from '../../hooks/useReaderRedirect'
+import { useLang, useT } from '../../i18n'
+import { excerptOf, titleOf } from '../../lib/english'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
-import { FORM_LABEL, KIND_LABEL } from '../../lib/submissions'
 import type { Cover as CoverData, Form, Kind } from '../../data/works'
 import { Cover } from '../Cover'
 import { PageFrame } from './PageFrame'
@@ -18,6 +19,7 @@ interface Pick {
   excerpt: string
   genres: string[]
   cover?: CoverData
+  en?: { title?: string; excerpt?: string }
   because: string | null
 }
 
@@ -36,6 +38,8 @@ const linkButton = { background: 'none', border: 0, borderBottom: '1px solid var
  * suggestions are simple: works that share genres, kind or form with what the reader read or favorited, with the reason.
  */
 export function RecommendationsBody() {
+  const t = useT()
+  const lang = useLang()
   const auth = useAuth()
   const user = auth.status === 'ready' ? auth.user : null
   const genres = useGenres()
@@ -83,39 +87,38 @@ export function RecommendationsBody() {
     await load()
   }
 
-  if (auth.status === 'loading') return <p role="status">Memuat…</p>
+  if (auth.status === 'loading') return <p role="status">{t('shell.loading')}</p>
   if (!user) {
     return (
       <>
-        <p>Rekomendasi dibuat dari karya yang kamu baca dan favoritkan, jadi perlu akun pembaca. Membaca sendiri tetap gratis tanpa akun.</p>
+        <p>{t('rc.needLogin')}</p>
         <div className="textpage__actions">
           <Link to="/masuk" className="btn">
-            Masuk sebagai pembaca
+            {t('nav.loginReader')}
           </Link>
         </div>
       </>
     )
   }
-  if (!isReader) return <p>Rekomendasi ada di akun pembaca. Kamu masuk sebagai {user.role === 'writer' ? 'penulis' : 'penerbit'}.</p>
+  if (!isReader) return <p>{t('rc.wrongRole', { mine: t(`role.${user.role}`) })}</p>
   if (!profile) return error ? <p className="form__error" role="alert">{error}</p> : <p role="status">Memuat…</p>
 
   if (profile.consent !== true) {
     return (
       <section aria-labelledby="izin">
-        <h2 id="izin">Boleh NewLitera memakai bacaanmu untuk saran?</h2>
+        <h2 id="izin">{t('rc.consentTitle')}</h2>
         <p>
-          <Link to="/pembaca/riwayat">Riwayat baca</Link> dan <Link to="/pembaca/favorit">favoritmu</Link> tersimpan di akunmu, dan hanya kamu yang melihatnya. Kalau kamu setuju, NewLitera juga memakainya untuk
-          menyarankan karya lain yang mirip. Data ini tidak dibagikan dan tidak dipakai untuk hal lain. Kamu bisa berhenti kapan saja. Tanpa persetujuan, tidak ada saran.
+          <Link to="/pembaca/riwayat">{t('back.history')}</Link> {t('rc.and')} <Link to="/pembaca/favorit">{t('rc.yourFavs')}</Link> {t('rc.consentRest')}
         </p>
-        {profile.consent === false && <p className="textpage__note">Kamu memilih untuk tidak dipakai. Kamu bisa berubah pikiran di sini.</p>}
+        {profile.consent === false && <p className="textpage__note">{t('rc.noConsent')}</p>}
         {error && <p className="form__error" role="alert">{error}</p>}
         <div className="textpage__actions">
           <button type="button" className="btn" onClick={() => void answer(true)} disabled={busy}>
-            Ya, saya setuju
+            {t('rc.yes')}
           </button>
           {profile.consent === null && (
             <button type="button" className="link-arrow" style={linkButton} onClick={() => void answer(false)} disabled={busy}>
-              Tidak, terima kasih
+              {t('rc.no')}
             </button>
           )}
         </div>
@@ -127,31 +130,31 @@ export function RecommendationsBody() {
     <>
       {error && <p className="form__error" role="alert">{error}</p>}
       {!recs ? (
-        <p role="status">Menyiapkan saranmu…</p>
+        <p role="status">{t('rc.preparing')}</p>
       ) : (
         <>
           <p style={{ fontSize: '1rem', color: 'var(--muted)' }}>
             {recs.basedOn.likes + recs.basedOn.read === 0
-              ? 'Kamu belum membaca atau memfavoritkan apa pun, jadi ini karya terbaru. Baca dan favoritkan karya yang kamu pilih (♡), lalu saran di sini menyesuaikan.'
-              : `Disusun dari ${recs.basedOn.read} karya yang kamu baca dan ${recs.basedOn.likes} yang kamu favoritkan.`}
+              ? t('rc.fresh')
+              : t('rc.basedOn', { read: recs.basedOn.read, likes: recs.basedOn.likes })}
           </p>
           {recs.picks.length === 0 ? (
-            <p className="textpage__note">Belum ada karya lain untuk disarankan.</p>
+            <p className="textpage__note">{t('rc.none')}</p>
           ) : (
             <div className="cards">
               {recs.picks.map((pick) => (
                 <article className="card" key={pick.slug}>
                   <Cover work={pick} width={240} />
                   <p className="eyebrow">
-                    {FORM_LABEL[pick.form]} · {KIND_LABEL[pick.kind]}
+                    {t(`form.${pick.form}`)} · {t(`kind.${pick.kind}`)}
                   </p>
-                  <h3>{pick.title}</h3>
-                  <p>oleh {pick.author}</p>
-                  <p>{pick.excerpt}</p>
+                  <h3>{titleOf(pick, lang)}</h3>
+                  <p>{t('reader.by', { name: pick.author })}</p>
+                  <p>{excerptOf(pick, lang)}</p>
                   {pick.genres.length > 0 && <p>{pick.genres.map((slug) => genreName(genres, slug)).join(' · ')}</p>}
-                  {pick.because && <p style={{ fontStyle: 'italic' }}>Karena kamu membaca &ldquo;{pick.because}&rdquo;</p>}
+                  {pick.because && <p style={{ fontStyle: 'italic' }}>{t('rc.because', { title: pick.because })}</p>}
                   <Link to={`/baca/${encodeURIComponent(pick.slug)}`} className="link-arrow">
-                    Baca <span aria-hidden="true">→</span>
+                    {t('cat.read')} <span aria-hidden="true">→</span>
                   </Link>
                 </article>
               ))}
@@ -161,28 +164,27 @@ export function RecommendationsBody() {
       )}
 
       <section aria-labelledby="data">
-        <h2 id="data">Data bacaanmu</h2>
+        <h2 id="data">{t('rc.data')}</h2>
         <p>
-          Riwayat baca (paling banyak 100 terakhir) dan favoritmu tersimpan di akunmu. Kamu bisa mengatur atau menghapusnya di <Link to="/pembaca/riwayat">Riwayat baca</Link> dan{' '}
-          <Link to="/pembaca/favorit">Favorit</Link>.
+          {t('rc.dataText')} <Link to="/pembaca/riwayat">{t('back.history')}</Link> {t('rc.and')} <Link to="/pembaca/favorit">{t('back.favorites')}</Link>.
         </p>
         <div className="textpage__actions" style={{ marginTop: 0 }}>
           <button type="button" className="link-arrow" style={linkButton} onClick={() => void answer(false)} disabled={busy}>
-            Berhenti dipakai untuk saran
+            {t('rc.stop')}
           </button>
           {confirming ? (
             <span>
-              Hapus riwayat baca, persetujuan, dan semua favoritmu, lalu tanya lagi nanti?{' '}
+              {t('rc.wipeAsk')}{' '}
               <button type="button" className="link-arrow" style={linkButton} onClick={() => void wipe()}>
-                Ya, hapus
+                {t('common.yesDelete')}
               </button>{' '}
               <button type="button" style={{ background: 'none', border: 0, font: 'inherit', cursor: 'pointer', color: 'inherit', textDecoration: 'underline' }} onClick={() => setConfirming(false)}>
-                Batal
+                {t('common.cancel')}
               </button>
             </span>
           ) : (
             <button type="button" className="link-arrow" style={linkButton} onClick={() => setConfirming(true)}>
-              Hapus semua data saya
+              {t('rc.wipe')}
             </button>
           )}
         </div>
@@ -191,14 +193,14 @@ export function RecommendationsBody() {
   )
 }
 
-const LEAD = 'Karya yang mirip dengan yang kamu baca dan jadikan favorit.'
 
 /** The public address: visitors see it on the public site; a logged-in reader is sent into their own page. */
 export function Recommendations() {
+  const t = useT()
   const redirecting = useReaderRedirect('/pembaca/rekomendasi')
   if (redirecting) return null
   return (
-    <PageFrame inShell={false} eyebrow="Untukmu" title="Rekomendasi" lead={LEAD}>
+    <PageFrame inShell={false} eyebrow={t('rc.eyebrow')} title={t('nav.recs')} lead={t('rc.lead')}>
       <RecommendationsBody />
     </PageFrame>
   )
@@ -206,8 +208,9 @@ export function Recommendations() {
 
 /** Inside the reader's own page (/pembaca/rekomendasi). */
 export function MeRecommendations() {
+  const t = useT()
   return (
-    <PageFrame inShell eyebrow="Untukmu" title="Rekomendasi" lead={LEAD}>
+    <PageFrame inShell eyebrow={t('rc.eyebrow')} title={t('nav.recs')} lead={t('rc.lead')}>
       <RecommendationsBody />
     </PageFrame>
   )

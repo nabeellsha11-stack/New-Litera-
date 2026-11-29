@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { stagger } from '../hooks/useReveal'
+import { useT } from '../i18n'
 import { Link } from '../lib/router'
 import { MagicBook } from './MagicBook'
 import { SparkleField } from './SparkleField'
@@ -10,6 +11,7 @@ import { SparkleField } from './SparkleField'
  * On small screens, or without scroll timelines, the book opens once and the pen writes once.
  */
 export function About() {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLSpanElement>(null)
 
@@ -49,25 +51,23 @@ export function About() {
         <div className="about__content">
           <div className="about__text">
             <h2 id="about-title" data-reveal>
-              Tentang{' '}
+              {t('about.title')}{' '}
               <span className="magic-word">
                 NewLitera
                 <SparkleField />
               </span>
             </h2>
             <p className="about__lead" data-reveal style={stagger(1)}>
-              Lebih dari sekadar tempat membaca.
+              {t('about.lead')}
             </p>
             <p data-reveal style={stagger(2)}>
-              Bayangkan sebuah buku tua yang terbuka sendiri saat kamu datang, lalu sebuah pena menuliskan kisah di
-              halamannya tanpa ada yang menggenggamnya. Begitulah rasanya di sini.
+              {t('about.p1')}
             </p>
             <p data-reveal style={stagger(3)}>
-              NewLitera adalah jembatan ajaib antara penulis dan pembaca: ruang yang aman, profesional, dan penuh
-              cahaya bagi setiap karya.
+              {t('about.p2')}
             </p>
             <Link className="link-arrow" to="/tentang" data-reveal style={stagger(4)}>
-              Pelajari lebih lanjut <span aria-hidden="true">→</span>
+              {t('about.more')} <span aria-hidden="true">→</span>
             </Link>
           </div>
           <div className="about__book">

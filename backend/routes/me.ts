@@ -6,6 +6,7 @@ import { Like } from '../models/Like';
 import { Rating } from '../models/Rating';
 import { User } from '../models/User';
 import { Work } from '../models/Work';
+import { msg } from '../lib/i18n';
 
 // A reader's own things (the reader's page at /pembaca): favorites, the reading history, ratings, comments, and the
 // recommendations. Favorites and the reading history are the reader's own lists, shown only to them: the history is saved by
@@ -15,7 +16,7 @@ export const meRouter = Router();
 
 const HISTORY_MAX = 100;
 const slugOf = (req: Request) => String(req.params.slug).toLowerCase();
-const CARD = 'slug title author form kind excerpt genres cover reads ratingAvg ratingCount';
+const CARD = 'slug title author form kind excerpt genres en.title en.excerpt cover reads ratingAvg ratingCount';
 
 /** Works in the order of `slugs`, as the small cards the lists show. Works that are not published any more are left out. */
 async function cards(slugs: string[]) {
@@ -29,7 +30,7 @@ async function reader(req: Request, res: Response) {
     const user = await requireUser(req, res);
     if (!user) return null;
     if (user.role !== 'reader') {
-        res.status(403).json({ message: 'Halaman ini untuk akun pembaca.' });
+        res.status(403).json({ message: msg('me.this-page-is-for-reader') });
         return null;
     }
     return user;
@@ -67,7 +68,7 @@ meRouter.get('/summary', async (req: Request, res: Response) => {
 meRouter.put('/consent', async (req: Request, res: Response) => {
     const user = await requireUser(req, res);
     if (!user) return;
-    if (typeof req.body?.tracking !== 'boolean') return void res.status(400).json({ message: 'Jawaban tidak valid.' });
+    if (typeof req.body?.tracking !== 'boolean') return void res.status(400).json({ message: msg('me.the-answer-is-not-valid') });
     const tracking: boolean = req.body.tracking;
     await User.updateOne({ _id: user._id }, { $set: { 'consent.tracking': tracking, 'consent.at': new Date() } });
     res.json({ consent: tracking });
@@ -103,7 +104,7 @@ meRouter.put('/favorites/:slug', async (req: Request, res: Response) => {
     const user = await reader(req, res);
     if (!user) return;
     const slug = slugOf(req);
-    if (!(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: 'Karya tidak ditemukan.' });
+    if (!(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: msg('common.work-not-found') });
     await Like.updateOne({ user: user._id, slug }, { $setOnInsert: { user: user._id, slug } }, { upsert: true });
     res.json({ favorite: true });
 });
@@ -122,7 +123,7 @@ meRouter.post('/history', async (req: Request, res: Response) => {
     if (!user) return;
     if (user.historyOff === true) return void res.json({ saved: false });
     const slug = typeof req.body?.slug === 'string' ? req.body.slug.toLowerCase() : '';
-    if (!slug || !(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: 'Karya tidak ditemukan.' });
+    if (!slug || !(await Work.exists({ slug, status: 'published' }))) return void res.status(404).json({ message: msg('common.work-not-found') });
     // A work appears once (its newest reading), and only the last 100 are kept.
     await User.updateOne({ _id: user._id }, { $pull: { history: { slug } } });
     await User.updateOne({ _id: user._id }, { $push: { history: { $each: [{ slug, at: new Date() }], $slice: -HISTORY_MAX } } });
@@ -142,7 +143,7 @@ meRouter.get('/history', async (req: Request, res: Response) => {
 meRouter.put('/history/setting', async (req: Request, res: Response) => {
     const user = await reader(req, res);
     if (!user) return;
-    if (typeof req.body?.enabled !== 'boolean') return void res.status(400).json({ message: 'Jawaban tidak valid.' });
+    if (typeof req.body?.enabled !== 'boolean') return void res.status(400).json({ message: msg('me.the-answer-is-not-valid') });
     await User.updateOne({ _id: user._id }, req.body.enabled ? { $unset: { historyOff: '' } } : { $set: { historyOff: true } });
     res.json({ historyOn: req.body.enabled });
 });
@@ -177,7 +178,7 @@ async function agreed(req: Request, res: Response) {
     const user = await reader(req, res);
     if (!user) return null;
     if (user.consent?.tracking !== true) {
-        res.status(403).json({ message: 'NewLitera baru boleh memakai riwayat dan favoritmu untuk saran setelah kamu setuju. Atur di halaman Rekomendasi.' });
+        res.status(403).json({ message: msg('me.newlitera-may-only-use-your') });
         return null;
     }
     return user;

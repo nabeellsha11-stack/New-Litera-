@@ -51,120 +51,44 @@ export function splitBlocks(text: string): Block[] {
   return blocks
 }
 
-// ---- Writing: the text as blocks ----
-// The editor shows a text as blocks: boxes of words with pictures between them. A text is always an alternating list
-// [words, picture, words, picture, ..., words] that starts and ends with words (possibly empty), so the writer can always type
-// before and after a picture. In the stored text, blocks are joined by one blank line and an empty box of words is left out;
-// toChunks and fromChunks are exact opposites, so typing in a box never changes the other boxes.
+// ---- Writing: the text as lines ----
+// The editor (components/writer/TextWithImages.tsx) shows the text as one page: a line of words for each line of the text, and a
+// block for each picture (a marker line). These helpers change the text by lines and never touch the words around a picture.
 
-export type Chunk = { kind: 'text'; text: string } | { kind: 'image'; id: string }
-
-/** Cuts a stored text into the alternating blocks the editor shows. */
-export function toChunks(value: string): Chunk[] {
-  const texts: string[][] = []
-  const ids: string[] = []
-  let current: string[] = []
-  for (const line of value.split('\n')) {
-    const found = MARK_LINE.exec(line.trim())
-    if (found) {
-      texts.push(current)
-      ids.push(found[1]!)
-      current = []
-    } else {
-      current.push(line)
-    }
-  }
-  texts.push(current)
-
-  const chunks: Chunk[] = []
-  texts.forEach((lines, i) => {
-    // The blank line that joins a box of words to the picture beside it belongs to the join, not to the words.
-    if (i > 0 && lines[0] === '') lines.shift()
-    if (i < ids.length && lines[lines.length - 1] === '') lines.pop()
-    chunks.push({ kind: 'text', text: lines.join('\n') })
-    if (i < ids.length) chunks.push({ kind: 'image', id: ids[i]! })
-  })
-  return chunks
-}
-
-/** Puts blocks back into one stored text. */
-export function fromChunks(chunks: Chunk[]): string {
-  return chunks
-    .filter((chunk) => chunk.kind === 'image' || chunk.text !== '')
-    .map((chunk) => (chunk.kind === 'image' ? markFor(chunk.id) : chunk.text))
-    .join('\n\n')
-}
-
-/** Replaces the words of block `index` (a box of words). */
-export function setChunkText(value: string, index: number, text: string): string {
-  const chunks = toChunks(value)
-  const chunk = chunks[index]
-  if (chunk?.kind !== 'text') return value
-  chunks[index] = { kind: 'text', text }
-  return fromChunks(chunks)
-}
-
-/** Puts a picture in the words of block `index`, at `caret` (a position in those words), splitting them in two. */
-export function insertImageAt(value: string, index: number, caret: number, id: string): string {
-  const chunks = toChunks(value)
-  const chunk = chunks[index]
-  if (chunk?.kind !== 'text') return value
-  const at = Math.max(0, Math.min(caret, chunk.text.length))
-  const before = chunk.text.slice(0, at).replace(/\s+$/, '')
-  const after = chunk.text.slice(at).replace(/^\s+/, '')
-  chunks.splice(index, 1, { kind: 'text', text: before }, { kind: 'image', id }, { kind: 'text', text: after })
-  return fromChunks(chunks)
-}
+const isMarkerLine = (line: string) => MARK_LINE.test(line.trim())
+const isBlank = (line: string) => line.trim() === ''
 
 /**
- * Moves a picture one step up or down: above the last paragraph before it, or below the first paragraph after it. Next to
- * another picture it swaps places with that picture. Answers the text unchanged when there is nowhere to go.
+ * Moves a picture one step up or down: above the paragraph it is in (or the one before it), or below the paragraph it is in (or
+ * the one after it). A paragraph (or stanza) is a run of lines up to a blank line. Answers the text unchanged when there is
+ * nowhere to go.
  */
 export function moveImage(value: string, id: string, step: -1 | 1): string {
-  const chunks = toChunks(value)
-  const k = chunks.findIndex((chunk) => chunk.kind === 'image' && chunk.id === id)
+  const lines = value.split('\n')
+  const k = lines.findIndex((line) => line.trim() === markFor(id))
   if (k < 0) return value
-  const paragraphs = (text: string) => text.split(/\n\s*\n/).filter((part) => part.trim() !== '')
-  const near = chunks[k + step]
-  if (near?.kind !== 'text') return value
-  const far = chunks[k + 2 * step]
-  if (near.text.trim() === '') {
-    // No words between this picture and the next one: they swap.
-    if (far?.kind !== 'image') return value
-    chunks[k] = far
-    chunks[k + 2 * step] = { kind: 'image', id }
-    return fromChunks(chunks)
-  }
-  const parts = paragraphs(near.text)
-  const across = chunks[k - step]
-  if (across?.kind !== 'text') return value
-  if (step < 0) {
-    const last = parts.pop()!
-    chunks[k - 1] = { kind: 'text', text: parts.join('\n\n') }
-    chunks[k + 1] = { kind: 'text', text: across.text.trim() ? `${last}\n\n${across.text}` : last }
+  const rest = [...lines.slice(0, k), ...lines.slice(k + 1)]
+  let p = k
+  if (step > 0) {
+    while (p < rest.length && isBlank(rest[p]!)) p++
+    while (p < rest.length && !isBlank(rest[p]!)) p++
   } else {
-    const first = parts.shift()!
-    chunks[k + 1] = { kind: 'text', text: parts.join('\n\n') }
-    chunks[k - 1] = { kind: 'text', text: across.text.trim() ? `${across.text.replace(/\s+$/, '')}\n\n${first}` : first }
+    while (p > 0 && isBlank(rest[p - 1]!)) p--
+    while (p > 0 && !isBlank(rest[p - 1]!)) p--
   }
-  return fromChunks(chunks)
+  if (p === k) return value
+  return [...rest.slice(0, p), markFor(id), ...rest.slice(p)].join('\n')
 }
 
-/** Takes a picture out of the text (so a removed picture leaves no marker behind); the words around it join up. */
+/** Takes a picture out of the text (so a removed picture leaves no marker behind). The words around it are left as they are. */
 export function removeMark(value: string, id: string): string {
-  const chunks = toChunks(value)
-  if (!chunks.some((chunk) => chunk.kind === 'image' && chunk.id === id)) return value
-  const kept: Chunk[] = []
-  for (const chunk of chunks) {
-    if (chunk.kind === 'image' && chunk.id === id) continue
-    const last = kept[kept.length - 1]
-    if (chunk.kind === 'text' && last?.kind === 'text') {
-      kept[kept.length - 1] = { kind: 'text', text: last.text && chunk.text ? `${last.text}\n\n${chunk.text}` : last.text || chunk.text }
-    } else {
-      kept.push(chunk)
-    }
-  }
-  return fromChunks(kept)
+  const lines = value.split('\n')
+  const k = lines.findIndex((line) => line.trim() === markFor(id))
+  if (k < 0) return value
+  lines.splice(k, 1)
+  // Two blank lines that met where the picture was become one.
+  if (k > 0 && k < lines.length && isBlank(lines[k - 1]!) && isBlank(lines[k]!)) lines.splice(k, 1)
+  return lines.join('\n')
 }
 
 /** Would words from `start` to `end` touch a picture's line? (A link made there would break the line, so it must not be.) */
@@ -177,12 +101,10 @@ export function touchesMarker(text: string, start: number, end: number): boolean
   return false
 }
 
-/** Adds words at the end of the last box of words (never onto a picture's line). */
+/** Adds words at the end of the text (on a new line when the text ends with a picture, never onto a picture's line). */
 export function appendToWords(text: string, add: string): string {
-  const chunks = toChunks(text)
-  const last = chunks[chunks.length - 1]
-  if (last?.kind === 'text') chunks[chunks.length - 1] = { kind: 'text', text: last.text + add }
-  return fromChunks(chunks)
+  const last = text.split('\n').pop() ?? ''
+  return isMarkerLine(last) ? `${text}\n${add}` : text + add
 }
 
 /** Does the text point to this picture? */

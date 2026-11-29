@@ -1,5 +1,6 @@
 import { Request, Response, Router } from 'express';
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, type Types } from 'mongoose';
+import { escapeRegex, pageOf, readPaging } from '../lib/paging';
 import { needsPayment } from '../lib/premium';
 import { requirePublisher } from '../lib/session';
 import { getSettings } from '../lib/settings';
@@ -7,6 +8,8 @@ import { slugify } from '../lib/slug';
 import { withWorkStatus } from '../lib/workStatus';
 import { Submission, SUBMISSION_STATUSES } from '../models/Submission';
 import { Work } from '../models/Work';
+import { msg } from '../lib/i18n';
+import { notifyDecision, notifyPublished } from '../lib/notify';
 
 // The publisher's side: read what writers sent, accept or reject it with a note, and publish what is accepted.
 // Every route needs a logged-in publisher.
@@ -33,25 +36,49 @@ const note = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 // The publisher never sees drafts: only what a writer has sent.
 const SENT = SUBMISSION_STATUSES.filter((status) => status !== 'draft');
 
-// The list: everything that was sent, without the text. Newest first.
+// The four groups the publisher works in (the tabs of the page). A manuscript whose fee was paid still waits to be published, so it
+// belongs to "accepted".
+const GROUPS = {
+    pending: ['submitted', 'in_review'],
+    accepted: ['accepted', 'paid'],
+    rejected: ['rejected'],
+    published: ['published'],
+} as const;
+type Group = keyof typeof GROUPS;
+const isGroup = (value: unknown): value is Group => typeof value === 'string' && value in GROUPS;
+
+// The list of what was sent, without the text, newest first, one group and one page at a time, with a search by title.
+// `counts` says how many there are in each group for that search (the tab labels).
 reviewRouter.get('/', async (req: Request, res: Response) => {
     const publisher = await requirePublisher(req, res);
     if (!publisher) return;
-    const list = await Submission.find({ status: { $in: SENT } })
-        .select('-body -nodes -images')
+    const { q, requested, per } = readPaging(req);
+    const group: Group = isGroup(req.query.group) ? req.query.group : 'pending';
+
+    const search = q ? { title: { $regex: escapeRegex(q), $options: 'i' } } : {};
+    const [total, byStatus] = await Promise.all([
+        Submission.countDocuments({ ...search, status: { $in: GROUPS[group] } }),
+        Submission.aggregate<{ _id: string; n: number }>([{ $match: { ...search, status: { $in: SENT } } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+    ]);
+    const { page, pages } = pageOf(total, per, requested);
+    const items = await Submission.find({ ...search, status: { $in: GROUPS[group] } })
+        .select('-body -nodes -images -en.body -en.nodes')
         .populate('author', 'name')
-        .sort({ submittedAt: -1 })
+        .sort({ submittedAt: -1, _id: -1 })
+        .skip((page - 1) * per)
+        .limit(per)
         .lean();
-    res.json(await withWorkStatus(list));
+    const statusCount = new Map(byStatus.map((row) => [row._id, row.n]));
+    const counts = Object.fromEntries((Object.keys(GROUPS) as Group[]).map((key) => [key, GROUPS[key].reduce((sum, status) => sum + (statusCount.get(status) ?? 0), 0)]));
+    res.json({ items: await withWorkStatus(items), total, page, per, pages, counts });
 });
 
-// One manuscript with its full text and its writer.
 reviewRouter.get('/:id', async (req: Request, res: Response) => {
     const publisher = await requirePublisher(req, res);
     if (!publisher) return;
     const id = String(req.params.id);
     const found = isValidObjectId(id) ? await Submission.findOne({ _id: id, status: { $in: SENT } }).populate('author', 'name email').lean() : null;
-    if (!found) return void res.status(404).json({ message: 'Naskah tidak ditemukan.' });
+    if (!found) return void res.status(404).json({ message: msg('common.manuscript-not-found') });
     res.json((await withWorkStatus([found]))[0]);
 });
 
@@ -64,14 +91,14 @@ reviewRouter.post('/:id/decision', async (req: Request, res: Response) => {
     const reviewNote = note(req.body?.note);
 
     if (!to || !['in_review', 'accepted', 'rejected'].includes(to)) {
-        return void res.status(400).json({ message: 'Keputusan tidak dikenal.' });
+        return void res.status(400).json({ message: msg('review.unknown-decision') });
     }
-    if (reviewNote.length > NOTE_MAX) return void res.status(400).json({ message: `Catatan paling banyak ${NOTE_MAX} huruf.` });
+    if (reviewNote.length > NOTE_MAX) return void res.status(400).json({ message: msg('review.the-note-can-be-at', { NOTE_MAX }) });
     // A rejection must say why: the writer reads it.
     if (to === 'rejected' && reviewNote.length < REJECT_NOTE_MIN) {
-        return void res.status(400).json({ message: 'Tulis alasan penolakan agar penulis bisa membacanya.' });
+        return void res.status(400).json({ message: msg('review.write-the-reason-for-the') });
     }
-    if (!isValidObjectId(id)) return void res.status(404).json({ message: 'Naskah tidak ditemukan.' });
+    if (!isValidObjectId(id)) return void res.status(404).json({ message: msg('common.manuscript-not-found') });
 
     // Only moves from a status that allows it, in one step, so two clicks at once cannot both win.
     const from = SUBMISSION_STATUSES.filter((status) => NEXT[status].includes(to));
@@ -82,9 +109,14 @@ reviewRouter.post('/:id/decision', async (req: Request, res: Response) => {
         .lean();
     if (!changed) {
         const exists = await Submission.exists({ _id: id, status: { $in: SENT } });
-        return void res.status(exists ? 409 : 404).json({ message: exists ? 'Naskah ini tidak bisa diputuskan lagi.' : 'Naskah tidak ditemukan.' });
+        return void res.status(exists ? 409 : 404).json({ message: exists ? msg('review.cannot-decide') : msg('common.manuscript-not-found') });
     }
     res.json(changed);
+    // The writer is told by email (not for "in review": that is only a mark for the publisher).
+    if (to === 'accepted' || to === 'rejected') {
+        const author = changed.author as unknown as { _id: Types.ObjectId } | null;
+        if (author) void notifyDecision(author._id, { id: String(changed._id), title: changed.title, form: changed.form, note: reviewNote }, to);
+    }
 });
 
 // Publishes an accepted manuscript: it becomes a work in the library.
@@ -92,12 +124,12 @@ reviewRouter.post('/:id/publish', async (req: Request, res: Response) => {
     const publisher = await requirePublisher(req, res);
     if (!publisher) return;
     const id = String(req.params.id);
-    if (!isValidObjectId(id)) return void res.status(404).json({ message: 'Naskah tidak ditemukan.' });
+    if (!isValidObjectId(id)) return void res.status(404).json({ message: msg('common.manuscript-not-found') });
 
     // A manuscript with premium features must be paid for first (when a fee is set). A free one goes straight from accepted.
     const before = await Submission.findOne({ _id: id, status: { $in: ['accepted', 'paid'] } }).select('form status').lean();
     if (before && before.status === 'accepted' && needsPayment(before.form, (await getSettings()).premiumFee)) {
-        return void res.status(409).json({ message: 'Naskah ini memakai fitur premium. Penulis harus membayar biayanya lebih dulu.' });
+        return void res.status(409).json({ message: msg('review.this-manuscript-uses-premium-features') });
     }
 
     // Claim it first (accepted or paid -> published), so a double click cannot publish it twice.
@@ -106,14 +138,14 @@ reviewRouter.post('/:id/publish', async (req: Request, res: Response) => {
     }>('author', 'name');
     if (!claimed) {
         const exists = await Submission.exists({ _id: id, status: { $in: SENT } });
-        return void res.status(exists ? 409 : 404).json({ message: exists ? 'Hanya naskah yang diterima yang bisa diterbitkan.' : 'Naskah tidak ditemukan.' });
+        return void res.status(exists ? 409 : 404).json({ message: exists ? msg('review.only-accepted') : msg('common.manuscript-not-found') });
     }
 
     // Sending already requires a kind, so this should never happen; if it does, undo the claim.
     const kind = claimed.kind;
     if (!kind) {
         await Submission.updateOne({ _id: id }, { status: before?.status ?? 'accepted' });
-        return void res.status(409).json({ message: 'Naskah ini belum punya jenis karya.' });
+        return void res.status(409).json({ message: msg('review.this-manuscript-has-no-kind') });
     }
 
     try {
@@ -138,10 +170,14 @@ reviewRouter.post('/:id/publish', async (req: Request, res: Response) => {
             nodes: claimed.toObject().nodes,
             // The pictures inside the text (the same stored pictures, like the cover).
             images: claimed.toObject().images,
+            // The English version, when the writer made one (the publisher saw it on the review page).
+            ...(claimed.toObject().en ? { en: claimed.toObject().en } : {}),
             status: 'published',
         });
         claimed.workSlug = slug;
         await claimed.save();
+        const author = claimed.author as unknown as { _id: Types.ObjectId } | null;
+        if (author) void notifyPublished(author._id, { slug, title: claimed.title });
         res.json({ ...claimed.toObject(), author: claimed.author?.name ?? null });
     } catch (error) {
         // The work could not be made: put the manuscript back, so the publisher can try again.

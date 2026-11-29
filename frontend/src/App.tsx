@@ -15,6 +15,7 @@ import { ResetPage } from './components/auth/ResetPage'
 import { Builder } from './components/publisher/Builder'
 import { Catalog } from './components/publisher/Catalog'
 import { Genres } from './components/publisher/Genres'
+import { Accounts } from './components/publisher/Accounts'
 import { Inbox } from './components/publisher/Inbox'
 import { SettingsPage } from './components/publisher/SettingsPage'
 import { WorkEditor } from './components/publisher/WorkEditor'
@@ -62,6 +63,7 @@ export default function App() {
     '/lupa-sandi': ForgotPage,
     '/atur-ulang-sandi': ResetPage,
     '/penerbit/pesan': Inbox,
+    '/penerbit/akun': Accounts,
     '/penerbit/karya': Catalog,
     '/penerbit/genre': Genres,
     '/penerbit/pengaturan': SettingsPage,

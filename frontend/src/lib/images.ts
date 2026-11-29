@@ -1,6 +1,8 @@
 // Cover pictures. They are stored at Cloudinary; the writer's browser shrinks a picture before it is sent
 // (so the limit set by the publisher is rarely a problem), and the server checks the size and the real type again.
 
+import { tr } from '../i18n'
+
 /** The biggest a cover is stored: the picture is shrunk to fit in this box (a book cover is taller than wide). */
 export const COVER_BOX = { width: 900, height: 1350 }
 
@@ -22,12 +24,12 @@ export const prepareCover = (file: File, maxKb: number) => prepareImage(file, ma
 
 /** Shrinks a picture to fit `box` and, if needed, lowers its quality until it is at most `maxKb`. Throws a message to show. */
 export async function prepareImage(file: File, maxKb: number, box: { width: number; height: number }): Promise<Blob> {
-  if (!TYPES.includes(file.type)) throw new Error('Pilih gambar JPG, PNG, atau WebP.')
+  if (!TYPES.includes(file.type)) throw new Error(tr('img.pickType'))
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
   } catch {
-    throw new Error('Gambar ini tidak bisa dibuka. Coba gambar lain.')
+    throw new Error(tr('img.cannotOpen'))
   }
   const limit = maxKb * 1024
   let scale = Math.min(1, box.width / bitmap.width, box.height / bitmap.height)
@@ -45,5 +47,5 @@ export async function prepareImage(file: File, maxKb: number, box: { width: numb
     }
     scale *= 0.8
   }
-  throw new Error(`Gambar ini terlalu besar dan tidak bisa dikecilkan sampai ${maxKb} KB. Pilih gambar yang lebih sederhana.`)
+  throw new Error(tr('img.tooBig', { kb: maxKb }))
 }

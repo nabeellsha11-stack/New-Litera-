@@ -1,3 +1,4 @@
+import { useT } from '../../i18n'
 import { useRef, useState } from 'react'
 import { appendToWords, touchesMarker } from '../../lib/inlineImages'
 import { findProblems, makeId, NODE_LIMITS, renameNode, uniqueId, type DraftNode } from '../../lib/nodes'
@@ -17,6 +18,7 @@ const NEW = '__new'
 
 /** A part's name. It is cleaned and applied when the writer leaves the field, so links are not rewritten while typing. */
 function NameField({ value, taken, onCommit }: { value: string; taken: (id: string) => boolean; onCommit: (id: string) => void }) {
+  const t = useT()
   const [text, setText] = useState(value)
   const [problem, setProblem] = useState('')
   const [shown, setShown] = useState(value)
@@ -29,11 +31,11 @@ function NameField({ value, taken, onCommit }: { value: string; taken: (id: stri
   const commit = () => {
     const id = makeId(text)
     if (!id) {
-      setProblem('Nama bagian tidak boleh kosong.')
+      setProblem(t('ne.nameEmpty'))
       return void setText(value)
     }
     if (id !== value && taken(id)) {
-      setProblem(`Nama "${id}" sudah dipakai bagian lain.`)
+      setProblem(t('ne.nameTaken', { id }))
       return void setText(value)
     }
     setProblem('')
@@ -43,7 +45,7 @@ function NameField({ value, taken, onCommit }: { value: string; taken: (id: stri
 
   return (
     <label>
-      Nama bagian
+      {t('ne.name')}
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -67,6 +69,7 @@ function NameField({ value, taken, onCommit }: { value: string; taken: (id: stri
  * sent are listed as the writer goes, and the writer can read the story as a reader would.
  */
 export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
+  const t = useT()
   // Where the writer last selected words in each part (by the part's name), as positions in that part's text. Links are made there.
   const selections = useRef<Record<string, { start: number; end: number; words: string }>>({})
   const [preview, setPreview] = useState(false)
@@ -121,14 +124,12 @@ export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
   return (
     <div className="nodes">
       <p className="nodes__help">
-        {form === 'hypertext'
-          ? 'Cerita ini terdiri dari beberapa bagian. Di dalam tulisan, kata yang bisa diklik menuju bagian lain. Pilih kata di kotak tulisan, lalu pilih "Sisipkan tautan ke…".'
-          : 'Cerita ini terdiri dari beberapa bagian. Setiap bagian punya pilihan yang menuju bagian lain, dan sedikitnya satu bagian menjadi akhir cerita.'}
+        {form === 'hypertext' ? t('ne.helpHyper') : t('ne.helpChoice')}
       </p>
 
       {problems.length > 0 ? (
         <details className="nodes__problems" open>
-          <summary>Yang masih perlu dibereskan sebelum dikirim ({problems.length})</summary>
+          <summary>{t('ne.problems', { n: problems.length })}</summary>
           <ul>
             {problems.map((problem, i) => (
               <li key={i}>{problem}</li>
@@ -136,14 +137,14 @@ export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
           </ul>
         </details>
       ) : (
-        <p className="writer__notice">Cerita ini sudah lengkap dan siap dikirim.</p>
+        <p className="writer__notice">{t('ne.complete')}</p>
       )}
 
       {nodes.map((node, index) => {
         const others = nodes.filter((_, i) => i !== index)
         return (
           <fieldset className="node" key={index}>
-            <legend>{index === 0 ? 'Bagian awal' : `Bagian ${index + 1}`}</legend>
+            <legend>{index === 0 ? t('ne.first') : t('ne.partN', { n: index + 1 })}</legend>
 
             <NameField
               value={node.id}
@@ -152,7 +153,7 @@ export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
             />
 
             <TextWithImages
-              label="Tulisan"
+              label={t('ne.text')}
               value={node.text}
               onChange={(text) => patch(index, { text })}
               onSelect={(start, end, words) => {
@@ -165,58 +166,58 @@ export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
 
             {form === 'hypertext' && (
               <label className="node__insert">
-                Tautan
+                {t('ne.link')}
                 <select
                   value=""
                   onChange={(e) => {
                     if (e.target.value) insertLink(index, e.target.value)
                   }}
                 >
-                  <option value="">Sisipkan tautan ke…</option>
+                  <option value="">{t('ne.insertLink')}</option>
                   {others.map((other) => (
                     <option key={other.id} value={other.id}>
                       {other.id}
                     </option>
                   ))}
-                  <option value={NEW}>+ Bagian baru</option>
+                  <option value={NEW}>{t('ne.newPart')}</option>
                 </select>
               </label>
             )}
 
             {form === 'interactive' && (
               <div className="node__choices">
-                <p className="node__label">Pilihan</p>
+                <p className="node__label">{t('ne.choices')}</p>
                 {node.choices.map((choice, c) => (
                   <div className="node__choice" key={c}>
                     <input
                       value={choice.label}
                       onChange={(e) => setChoice(index, c, { label: e.target.value })}
-                      placeholder="Tulisan pilihan"
+                      placeholder={t('ne.choicePlaceholder')}
                       maxLength={NODE_LIMITS.label}
-                      aria-label={`Pilihan ${c + 1}: tulisan`}
+                      aria-label={t('ne.choiceText', { n: c + 1 })}
                     />
-                    <select value={choice.to} onChange={(e) => chooseTarget(index, c, e.target.value)} aria-label={`Pilihan ${c + 1}: menuju bagian`}>
-                      <option value="">Menuju…</option>
+                    <select value={choice.to} onChange={(e) => chooseTarget(index, c, e.target.value)} aria-label={t('ne.choiceTo', { n: c + 1 })}>
+                      <option value="">{t('ne.goesTo')}</option>
                       {nodes.map((target) => (
                         <option key={target.id} value={target.id}>
                           {target.id}
                         </option>
                       ))}
-                      <option value={NEW}>+ Bagian baru</option>
+                      <option value={NEW}>{t('ne.newPart')}</option>
                     </select>
                     <button
                       type="button"
                       className="writer__link writer__link--quiet"
                       onClick={() => patch(index, { choices: node.choices.filter((_, k) => k !== c) })}
-                      aria-label={`Hapus pilihan ${c + 1}`}
+                      aria-label={t('ne.removeChoice', { n: c + 1 })}
                     >
-                      Hapus
+                      {t('common.delete')}
                     </button>
                   </div>
                 ))}
                 {node.choices.length < NODE_LIMITS.choices && (
                   <button type="button" className="writer__link" onClick={() => patch(index, { choices: [...node.choices, { label: '', to: '' }] })}>
-                    + Tambah pilihan
+                    {t('ne.addChoice')}
                   </button>
                 )}
               </div>
@@ -229,15 +230,15 @@ export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
                   checked={node.ending !== undefined}
                   onChange={(e) => patch(index, { ending: e.target.checked ? '' : undefined })}
                 />
-                Bagian ini adalah akhir cerita
+                {t('ne.isEnding')}
               </label>
               {node.ending !== undefined && (
                 <input
                   value={node.ending}
                   onChange={(e) => patch(index, { ending: e.target.value })}
-                  placeholder="Nama akhir, misalnya: Pintu Belakang"
+                  placeholder={t('ne.endingPlaceholder')}
                   maxLength={NODE_LIMITS.ending}
-                  aria-label="Nama akhir"
+                  aria-label={t('ne.endingName')}
                 />
               )}
             </div>
@@ -245,12 +246,12 @@ export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
             <div className="node__tools">
               {index > 0 && (
                 <button type="button" className="writer__link writer__link--quiet" onClick={() => makeFirst(index)}>
-                  Jadikan bagian awal
+                  {t('ne.makeFirst')}
                 </button>
               )}
               {nodes.length > 1 && (
                 <button type="button" className="writer__link writer__link--quiet" onClick={() => removeNode(index)}>
-                  Hapus bagian
+                  {t('ne.removePart')}
                 </button>
               )}
             </div>
@@ -260,16 +261,16 @@ export function NodeEditor({ form, nodes, onChange, poem, imageApi }: Props) {
 
       <div className="writer__actions">
         <button type="button" className="writer__link" onClick={addNode} disabled={nodes.length >= NODE_LIMITS.nodes}>
-          + Tambah bagian
+          {t('ne.addPart')}
         </button>
         <button type="button" className="writer__link writer__link--quiet" onClick={() => setPreview((value) => !value)} aria-expanded={preview}>
-          {preview ? 'Tutup pratinjau' : 'Baca sebagai pembaca'}
+          {preview ? t('ne.closePreview') : t('ne.readAsReader')}
         </button>
       </div>
 
       {preview && nodes.length > 0 && (
         <div className="nodes__preview">
-          <p className="writer__kind">Pratinjau (tidak disimpan)</p>
+          <p className="writer__kind">{t('ne.preview')}</p>
           {/* The key starts the preview again whenever the story changes. */}
           <NodeReader key={JSON.stringify(nodes)} slug="pratinjau" remember={false} images={imageApi?.images} nodes={nodes} mode={form === 'interactive' ? 'choice' : 'hyper'} poem={poem} />
         </div>

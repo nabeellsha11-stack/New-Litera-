@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { useT } from '../../i18n'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
 import { formatDate } from '../../lib/submissions'
@@ -19,11 +20,11 @@ interface Message {
   createdAt: string
 }
 
-const TOPIC_LABEL = { umum: 'Umum', pembaca: 'Sebagai pembaca', penulis: 'Sebagai penulis', teknis: 'Masalah teknis' }
 type State = { status: 'loading' } | { status: 'ready'; list: Message[] } | { status: 'error'; message: string }
 
 /** The publisher's inbox: messages sent from the Kontak page. */
 export function Inbox() {
+  const t = useT()
   const auth = useAuth()
   const isPublisher = auth.status === 'ready' && auth.user?.role === 'publisher'
   const [state, setState] = useState<State>({ status: 'loading' })
@@ -31,8 +32,8 @@ export function Inbox() {
   const [confirming, setConfirming] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = 'Pesan masuk · NewLitera'
-  }, [])
+    document.title = t('ib.docTitle')
+  }, [t])
 
   useEffect(() => {
     if (!isPublisher) return
@@ -71,42 +72,42 @@ export function Inbox() {
     <WriterShell role="publisher">
       <p className="writer__kind">
         <Link to="/penerbit" className="writer__link">
-          ← Naskah masuk
+          {t('rv.back')}
         </Link>
       </p>
-      <h1>Pesan masuk</h1>
-      <p className="writer__lead">Pesan dari halaman Kontak.{state.status === 'ready' && ` ${unread} belum dibaca.`}</p>
+      <h1>{t('ib.title')}</h1>
+      <p className="writer__lead">{t('ib.lead')}{state.status === 'ready' && ` ${t('ib.unread', { n: unread })}`}</p>
 
       {state.status === 'loading' && <SkeletonRows count={4} />}
       {state.status === 'error' && <p className="writer__error" role="alert">{state.message}</p>}
       {error && <p className="writer__error" role="alert">{error}</p>}
-      {state.status === 'ready' && state.list.length === 0 && <p className="writer__empty">Belum ada pesan.</p>}
+      {state.status === 'ready' && state.list.length === 0 && <p className="writer__empty">{t('ib.empty')}</p>}
 
       {state.status === 'ready' && state.list.length > 0 && (
         <ul className="inbox" id="daftar">
           {paging.slice(state.list).map((item) => (
             <li key={item._id} data-unread={!item.read || undefined}>
               <p className="inbox__meta">
-                <strong>{item.name}</strong> · <a href={`mailto:${item.email}`}>{item.email}</a> · {TOPIC_LABEL[item.topic]} · {formatDate(item.createdAt)}
+                <strong>{item.name}</strong> · <a href={`mailto:${item.email}`}>{item.email}</a> · {t(`topic.${item.topic}`)} · {formatDate(item.createdAt)}
               </p>
               <p className="inbox__text">{item.text}</p>
               <div className="writer__actions">
                 <button type="button" className="writer__link" onClick={() => void mark(item)}>
-                  {item.read ? 'Tandai belum dibaca' : 'Tandai sudah dibaca'}
+                  {item.read ? t('ib.markUnread') : t('ib.markRead')}
                 </button>
                 {confirming === item._id ? (
-                  <span className="writer__confirm" role="alertdialog" aria-label="Hapus pesan?">
-                    <span>Hapus pesan ini selamanya?</span>
+                  <span className="writer__confirm" role="alertdialog" aria-label={t('ib.deleteAria')}>
+                    <span>{t('ib.deleteAsk')}</span>
                     <button type="button" className="writer__link" onClick={() => void remove(item)}>
-                      Ya, hapus
+                      {t('common.yesDelete')}
                     </button>
                     <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(null)}>
-                      Batal
+                      {t('common.cancel')}
                     </button>
                   </span>
                 ) : (
                   <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(item._id)}>
-                    Hapus
+                    {t('common.delete')}
                   </button>
                 )}
               </div>
@@ -115,7 +116,7 @@ export function Inbox() {
         </ul>
       )}
 
-      {state.status === 'ready' && <Paging page={paging.page} pages={paging.pages} per={paging.per} total={state.list.length} onPage={paging.setPage} onPer={paging.setPer} noun="pesan" anchor="daftar" />}
+      {state.status === 'ready' && <Paging page={paging.page} pages={paging.pages} per={paging.per} total={state.list.length} onPage={paging.setPage} onPer={paging.setPer} noun={t('noun.messages')} anchor="daftar" />}
     </WriterShell>
   )
 }

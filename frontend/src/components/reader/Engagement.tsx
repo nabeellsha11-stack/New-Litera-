@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { locale, useT } from '../../i18n'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
 import { Stars } from '../me/Stars'
@@ -20,13 +21,14 @@ interface Comment {
   canDelete: boolean
 }
 
-const when = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+const when = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
 
 /**
  * Under a work's text: its rating (a reader gives 1 to 5 stars), a link to share it, and the comments. Anyone can read them;
  * a reader account writes them. Comments are shown as plain text (never as HTML).
  */
 export function Engagement({ slug }: { slug: string }) {
+  const t = useT()
   const auth = useAuth()
   const user = auth.status === 'ready' ? auth.user : null
   const isReader = user?.role === 'reader'
@@ -97,41 +99,41 @@ export function Engagement({ slug }: { slug: string }) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2500)
     } catch {
-      window.prompt('Salin tautan ini:', url)
+      window.prompt(t('eng.copyPrompt'), url)
     }
   }
 
   return (
     <section className="engage" aria-labelledby="engage-title">
-      <h2 id="engage-title">Nilai dan komentar</h2>
+      <h2 id="engage-title">{t('eng.title')}</h2>
 
       <div className="engage__rate">
         <p>
           {summary && summary.ratingCount > 0 ? (
             <>
-              <strong>★ {summary.ratingAvg.toLocaleString('id-ID', { maximumFractionDigits: 1 })}</strong> dari {summary.ratingCount} penilaian
+              <strong>★ {summary.ratingAvg.toLocaleString(locale(), { maximumFractionDigits: 1 })}</strong> {summary.ratingCount === 1 ? t('eng.ratedOfOne') : t('eng.ratedOf', { count: summary.ratingCount })}
             </>
           ) : (
-            'Belum ada penilaian.'
+            t('eng.noRating')
           )}
-          {summary && ` · ${summary.reads.toLocaleString('id-ID')} dibaca`}
+          {summary && ` · ${summary.reads === 1 ? t('eng.readsOne') : t('eng.reads', { n: summary.reads.toLocaleString(locale()) })}`}
         </p>
         {isReader ? (
           <div>
-            <Stars value={summary?.mine?.stars ?? 0} onPick={(n) => void rate(n)} label="Nilaimu" />
-            <small>{summary?.mine?.stars ? 'Tekan bintang yang sama untuk menghapus nilaimu.' : 'Berapa bintang untuk karya ini?'}</small>
+            <Stars value={summary?.mine?.stars ?? 0} onPick={(n) => void rate(n)} label={t('eng.yourRating')} />
+            <small>{summary?.mine?.stars ? t('eng.removeHint') : t('eng.askStars')}</small>
           </div>
         ) : (
           <small>
-            {user ? 'Hanya akun pembaca yang bisa menilai.' : (
+            {user ? t('eng.readersOnly') : (
               <>
-                <Link to="/masuk">Masuk sebagai pembaca</Link> untuk memberi nilai dan komentar.
+                <Link to="/masuk">{t('nav.loginReader')}</Link> {t('eng.loginTail')}
               </>
             )}
           </small>
         )}
         <button type="button" className="writer__link" onClick={() => void share()}>
-          {copied ? 'Tautan tersalin ✓' : 'Salin tautan karya ini'}
+          {copied ? t('eng.copied') : t('eng.copy')}
         </button>
       </div>
 
@@ -140,21 +142,21 @@ export function Engagement({ slug }: { slug: string }) {
       {isReader && (
         <div className="engage__write">
           <label>
-            Komentar
-            <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={3} placeholder="Tulis kesanmu setelah membaca…" />
+            {t('eng.comment')}
+            <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={3} placeholder={t('eng.placeholder')} />
           </label>
           <div className="writer__actions">
             <button type="button" className="btn" onClick={() => void send()} disabled={busy || text.trim().length < 2}>
-              {busy ? 'Sebentar…' : 'Kirim komentar'}
+              {busy ? t('common.wait') : t('eng.send')}
             </button>
             <small>{text.length} / 1000</small>
           </div>
         </div>
       )}
 
-      <h3>Komentar ({summary?.comments ?? comments.length})</h3>
+      <h3>{t('eng.comments', { n: summary?.comments ?? comments.length })}</h3>
       {comments.length === 0 ? (
-        <p className="engage__none">Belum ada komentar.</p>
+        <p className="engage__none">{t('eng.none')}</p>
       ) : (
         <ul className="engage__list">
           {comments.map((item) => (
@@ -165,18 +167,18 @@ export function Engagement({ slug }: { slug: string }) {
               <p className="engage__text">{item.text}</p>
               {item.canDelete &&
                 (confirming === item.id ? (
-                  <span className="writer__confirm" role="alertdialog" aria-label="Hapus komentar?">
-                    <span>Hapus komentar ini?</span>
+                  <span className="writer__confirm" role="alertdialog" aria-label={t('eng.deleteAria')}>
+                    <span>{t('eng.deleteAsk')}</span>
                     <button type="button" className="writer__link" onClick={() => void remove(item.id)}>
-                      Ya, hapus
+                      {t('eng.yesDelete')}
                     </button>
                     <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(null)}>
-                      Batal
+                      {t('common.cancel')}
                     </button>
                   </span>
                 ) : (
                   <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(item.id)}>
-                    Hapus
+                    {t('common.delete')}
                   </button>
                 ))}
             </li>
@@ -185,7 +187,7 @@ export function Engagement({ slug }: { slug: string }) {
       )}
       {more && comments.length > 0 && (
         <button type="button" className="writer__link" onClick={() => void loadComments(comments[comments.length - 1]!.createdAt)}>
-          Muat komentar lebih lama
+          {t('eng.older')}
         </button>
       )}
     </section>

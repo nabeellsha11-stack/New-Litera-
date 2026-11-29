@@ -1,10 +1,12 @@
+import { useT } from '../i18n'
 import '../skeleton.css'
 
 /** Grey shapes in the place of a grid of works that is still loading (same shape and size as the real cards). */
 export function SkeletonCards({ count = 10 }: { count?: number }) {
+  const t = useT()
   return (
     <div className="wlist__grid" role="status" aria-busy="true">
-      <span className="skeleton__sr">Memuat daftar…</span>
+      <span className="skeleton__sr">{t('common.loadingList')}</span>
       {Array.from({ length: count }, (_, i) => (
         <div className="wcard" key={i} aria-hidden="true">
           <span className="skeleton skeleton__cover" />
@@ -19,9 +21,10 @@ export function SkeletonCards({ count = 10 }: { count?: number }) {
 
 /** Grey rows in the place of a list of manuscripts, works or messages that is still loading. */
 export function SkeletonRows({ count = 5 }: { count?: number }) {
+  const t = useT()
   return (
     <ul className="writer__list" role="status" aria-busy="true">
-      <li className="skeleton__sr">Memuat daftar…</li>
+      <li className="skeleton__sr">{t('common.loadingList')}</li>
       {Array.from({ length: count }, (_, i) => (
         <li className="skeleton-row" key={i} aria-hidden="true">
           <span className="skeleton skeleton__cover" />

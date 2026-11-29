@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { reloadSettings } from '../../hooks/useSettings'
 import { useAuth } from '../../hooks/useAuth'
+import { useT } from '../../i18n'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/site'
 import { WriterShell } from '../writer/WriterShell'
@@ -18,6 +19,7 @@ const fromMoney = (value: number | null) => (value === null ? '' : String(value)
 
 /** Money and ads: the premium fee, the Comfy Read prices, and the ad shown before a work opens. */
 export function SettingsPage() {
+  const t = useT()
   const auth = useAuth()
   const isPublisher = auth.status === 'ready' && auth.user?.role === 'publisher'
   const [loaded, setLoaded] = useState(false)
@@ -35,8 +37,8 @@ export function SettingsPage() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    document.title = 'Pengaturan · Ruang penerbit · NewLitera'
-  }, [])
+    document.title = t('set.docTitle')
+  }, [t])
 
   useEffect(() => {
     if (!isPublisher) return
@@ -76,7 +78,7 @@ export function SettingsPage() {
     setBusy(false)
     if (!result.ok) return setError(result.message)
     void reloadSettings()
-    setNotice('Pengaturan tersimpan.')
+    setNotice(t('set.saved'))
   }
 
   const feeNumber = toMoney(fee)
@@ -84,46 +86,42 @@ export function SettingsPage() {
   return (
     <WriterShell role="publisher">
       <div>
-        <p className="writer__kind">Ruang penerbit</p>
-        <h1>Pengaturan</h1>
+        <p className="writer__kind">{t('rl.kind')}</p>
+        <h1>{t('set.title')}</h1>
       </div>
-      <p className="writer__lead">Biaya, paket Comfy Read, dan iklan. Kotak yang dikosongkan berarti &ldquo;belum ditetapkan&rdquo;.</p>
+      <p className="writer__lead">{t('set.lead')}</p>
 
-      {!loaded && !error && <p role="status">Memuat…</p>}
+      {!loaded && !error && <p role="status">{t('shell.loading')}</p>}
       {!loaded && error && <p className="writer__error" role="alert">{error}</p>}
 
       {loaded && (
         <form className="settings" onSubmit={save} noValidate>
           <fieldset>
-            <legend>Biaya premium</legend>
+            <legend>{t('set.feeLegend')}</legend>
             <label>
-              Satu biaya tetap per karya (rupiah)
+              {t('set.feeLabel')}
               <input type="number" min={0} step={1000} inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} />
               <small>
-                Dibayar penulis setelah naskahnya diterima, untuk karya yang memakai fitur premium (Hypertext dan Interactive Fiction). Teks biasa tetap gratis. Kosong atau 0: belum ada biaya,
-                naskah premium langsung bisa diterbitkan. {feeNumber ? `Sekarang: ${rupiah(feeNumber)}.` : ''}
+                {t('set.feeHint')} {feeNumber ? t('set.feeNow', { fee: rupiah(feeNumber) }) : ''}
               </small>
             </label>
           </fieldset>
 
           <fieldset>
-            <legend>Sampul karya</legend>
+            <legend>{t('set.coverLegend')}</legend>
             <label>
-              Gambar sampul paling besar (KB)
+              {t('set.coverLabel')}
               <input type="number" min={50} max={5000} step={50} inputMode="numeric" value={coverKb} onChange={(e) => setCoverKb(e.target.value)} />
-              <small>
-                Penulis menambahkan sampul pada naskahnya. Gambar dikecilkan di browser penulis (paling besar 900 × 1350 px), lalu disimpan di Cloudinary. Server menolak gambar yang lebih besar dari batas ini, atau
-                yang bukan JPG, PNG, atau WebP. Batas 50 sampai 5000 KB. Gambar yang diganti atau dihapus ikut dihapus dari Cloudinary.
-              </small>
+              <small>{t('set.coverHint')}</small>
             </label>
           </fieldset>
 
           <fieldset>
-            <legend>Paket Comfy Read</legend>
+            <legend>{t('set.plansLegend')}</legend>
             <div className="fieldrow">
               {[1, 2, 3].map((months, index) => (
                 <label key={months}>
-                  {months} bulan (rupiah)
+                  {months === 1 ? t('set.monthsOne') : t('set.months', { n: months })}
                   <input
                     type="number"
                     min={0}
@@ -135,45 +133,42 @@ export function SettingsPage() {
                 </label>
               ))}
             </div>
-            <small>Paket tanpa harga tidak bisa dibeli.</small>
+            <small>{t('set.planHint')}</small>
           </fieldset>
 
           <fieldset>
-            <legend>Iklan sebelum membaca</legend>
+            <legend>{t('set.adLegend')}</legend>
             <label className="check">
               <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-              Tampilkan iklan saat pembaca menekan &ldquo;baca&rdquo;
+              {t('set.adEnable')}
             </label>
-            <small>
-              Iklan muncul sekali, sebelum teks terbuka, dan tidak pernah di tengah bacaan. Pembaca dengan Comfy Read tidak melihatnya. Ini iklan teks buatanmu sendiri; Google AdSense belum dipakai
-              karena aturannya untuk bentuk seperti ini belum dicek.
-            </small>
+            <small>{t('set.adHint')}</small>
             <div className="fieldrow">
               <label>
-                Jeda antar iklan (menit)
+                {t('set.cooldown')}
                 <input type="number" min={0} max={1440} inputMode="numeric" value={cooldown} onChange={(e) => setCooldown(e.target.value)} />
-                <small>Dalam jeda ini, membuka karya lain tidak memunculkan iklan lagi.</small>
+                <small>{t('set.cooldownHint')}</small>
               </label>
               <label>
-                Tombol lanjut muncul setelah (detik)
+                {t('set.skip')}
                 <input type="number" min={0} max={60} inputMode="numeric" value={skip} onChange={(e) => setSkip(e.target.value)} />
               </label>
             </div>
             <label>
-              Judul iklan
+              {t('set.adTitle')}
               <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} />
             </label>
             <label>
-              Isi iklan
+              {t('set.adText')}
               <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} />
             </label>
             <label>
-              Tautan (boleh kosong)
+              {t('set.adLink')}
               <input type="url" value={href} onChange={(e) => setHref(e.target.value)} maxLength={300} placeholder="https://…" />
             </label>
             {(title || text) && (
-              <div className="adbox" aria-label="Contoh iklan">
-                <p className="adbox__label">Iklan</p>
+              <div className="adbox" aria-label={t('set.adExample')}>
+                <p className="adbox__label">{t('ad.label')}</p>
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 500 }}>{title}</h2>
                 <p>{text}</p>
               </div>
@@ -184,7 +179,7 @@ export function SettingsPage() {
           {notice && <p className="writer__notice" role="status">{notice}</p>}
           <div className="writer__actions">
             <button type="submit" className="btn" disabled={busy}>
-              {busy ? 'Sebentar…' : 'Simpan pengaturan'}
+              {busy ? t('common.wait') : t('set.save')}
             </button>
           </div>
         </form>

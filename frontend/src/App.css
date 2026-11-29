@@ -1456,3 +1456,58 @@ html[data-motion='none'] .btn--shimmer::after {
   width: 100%;
   height: 100%;
 }
+
+/* The ID | EN switch in the top bars. */
+.lang-toggle {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lang-toggle button {
+  min-width: 36px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.lang-toggle button:hover,
+.lang-toggle button[aria-pressed='true'] {
+  opacity: 1;
+}
+
+.lang-toggle button[aria-pressed='true'] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.lang-toggle button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+/* On a phone the bar has to hold the logo, ID | EN and three icons: the buttons sit closer together. */
+@media (max-width: 480px) {
+  .site-header__actions {
+    gap: 0;
+  }
+
+  .site-header__actions .icon-link {
+    width: 40px;
+  }
+
+  .lang-toggle button {
+    min-width: 28px;
+    padding: 0 3px;
+    letter-spacing: 0.06em;
+  }
+}

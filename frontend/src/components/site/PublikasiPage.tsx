@@ -1,92 +1,78 @@
+import { useT, type Key } from '../../i18n'
 import { Link } from '../../lib/router'
 import { PageHead, SitePage } from './SitePage'
 
 // The rules come from the first description of the project (see docs/PROJECT.md, section 3).
-const RULES = [
-  'Karya harus asli buatanmu.',
-  'Karya sesuai kategorinya (cerpen atau puisi).',
-  'Tidak ada ujaran kebencian atau isi yang melanggar hukum.',
-  'Ejaan dan tata bahasa dasar sudah rapi.',
-  'Hak cipta tetap milik penulis.',
-  'Penerbit boleh memperbaiki bahasa, tetapi menghormati maksud penulis.',
-  'Naskah yang ditinjau belum tentu terbit.',
-]
+const RULES: Key[] = ['pb.r1', 'pb.r2', 'pb.r3', 'pb.r4', 'pb.r5', 'pb.r6', 'pb.r7']
 
 /** Publikasi: how a writer gets a work published. */
 export function PublikasiPage() {
+  const t = useT()
   return (
-    <SitePage title="Publikasi">
-      <PageHead
-        eyebrow="Publikasi"
-        title="Terbitkan karyamu"
-        lead="Cerpen dan puisimu layak punya pembaca. Kirim naskahnya, penerbit meninjaunya, lalu karyamu tampil di perpustakaan NewLitera."
-      />
+    <SitePage title={t('nav.publish')}>
+      <PageHead eyebrow={t('nav.publish')} title={t('invite.link')} lead={t('pb.lead')} />
 
       <section aria-labelledby="langkah">
-        <h2 id="langkah">Bagaimana caranya</h2>
+        <h2 id="langkah">{t('pb.how')}</h2>
         <ol className="steps">
           <li>
-            <strong>Buat akun penulis.</strong> Akun penulis terpisah dari akun pembaca.
+            <strong>{t('pb.s1')}</strong> {t('pb.s1t')}
           </li>
           <li>
-            <strong>Tulis naskahmu</strong> di ruang penulis. Simpan sebagai draf selama yang kamu mau.
+            <strong>{t('pb.s2')}</strong> {t('pb.s2t')}
           </li>
           <li>
-            <strong>Kirim ke penerbit.</strong> Setelah dikirim, naskah dikunci sampai penerbit menjawab.
+            <strong>{t('pb.s3')}</strong> {t('pb.s3t')}
           </li>
           <li>
-            <strong>Penerbit meninjau.</strong> Naskah diterima, atau ditolak disertai catatan alasan. Naskah yang ditolak boleh kamu
-            perbaiki dan kirim lagi.
+            <strong>{t('pb.s4')}</strong> {t('pb.s4t')}
           </li>
           <li>
-            <strong>Terbit.</strong> Karyamu masuk ke rak perpustakaan dan bisa dibaca siapa saja, gratis.
+            <strong>{t('pb.s5')}</strong> {t('pb.s5t')}
           </li>
         </ol>
       </section>
 
       <section aria-labelledby="bentuk">
-        <h2 id="bentuk">Tiga bentuk karya</h2>
+        <h2 id="bentuk">{t('pb.forms')}</h2>
         <div className="cards">
           <div className="card">
-            <h3>Cyber Literature</h3>
-            <p>Cerpen atau puisi berupa teks biasa, terbuka langsung di bawah judulnya.</p>
+            <h3>{t('form.cyber')}</h3>
+            <p>{t('pb.cyber')}</p>
           </div>
           <div className="card">
-            <h3>Hypertext</h3>
-            <p>Hyperfiction dan hyperpoetry: bagian-bagian karya yang dihubungkan dengan tautan di dalam kata.</p>
+            <h3>{t('form.hypertext')}</h3>
+            <p>{t('pb.hyper')}</p>
           </div>
           <div className="card">
-            <h3>Interactive Fiction</h3>
-            <p>Cerita dengan pilihan, sehingga pembaca menemukan akhir yang berbeda-beda.</p>
+            <h3>{t('form.interactive')}</h3>
+            <p>{t('pb.interactive')}</p>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="biaya">
-        <h2 id="biaya">Biaya</h2>
-        <p>
-          Naskah yang ditolak tidak dikenai biaya. Karya teks biasa terbit gratis. Karya dengan fitur premium (misalnya pilihan
-          cerita, gambar, dan tautan) membayar satu kali per karya, setelah naskahnya diterima.
-        </p>
+        <h2 id="biaya">{t('pb.fees')}</h2>
+        <p>{t('pb.feesText')}</p>
         {/* TODO(kanzul): the premium feature list and the fixed price are not decided. */}
-        <p className="textpage__note">Daftar fitur premium dan harganya akan diumumkan. Pembayaran online belum aktif.</p>
+        <p className="textpage__note">{t('pb.feesNote')}</p>
       </section>
 
       <section aria-labelledby="aturan">
-        <h2 id="aturan">Aturan</h2>
+        <h2 id="aturan">{t('pb.rules')}</h2>
         <ul className="rules">
           {RULES.map((rule) => (
-            <li key={rule}>{rule}</li>
+            <li key={rule}>{t(rule)}</li>
           ))}
         </ul>
       </section>
 
       <div className="textpage__actions">
         <Link to="/masuk-penulis" className="btn">
-          Mulai menulis
+          {t('pb.start')}
         </Link>
         <Link to="/penulis" className="link-arrow">
-          Sudah punya akun? Ke ruang penulis <span aria-hidden="true">→</span>
+          {t('pb.haveAccount')} <span aria-hidden="true">→</span>
         </Link>
       </div>
     </SitePage>

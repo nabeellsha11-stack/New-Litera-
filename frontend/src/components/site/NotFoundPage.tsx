@@ -1,17 +1,19 @@
+import { useT } from '../../i18n'
 import { Link } from '../../lib/router'
 import { PageHead, SitePage } from './SitePage'
 
 /** Shown for an address that does not exist. */
 export function NotFoundPage() {
+  const t = useT()
   return (
-    <SitePage title="Halaman tidak ditemukan">
-      <PageHead eyebrow="404" title="Halaman tidak ditemukan" lead="Alamat ini tidak ada, atau halamannya sudah pindah." />
+    <SitePage title={t('nf.title')}>
+      <PageHead eyebrow="404" title={t('nf.title')} lead={t('nf.lead')} />
       <div className="textpage__actions">
         <Link to="/" className="btn">
-          Ke beranda
+          {t('nf.home')}
         </Link>
         <Link to="/perpustakaan" className="link-arrow">
-          Ke perpustakaan <span aria-hidden="true">→</span>
+          {t('jel.toLibrary')} <span aria-hidden="true">→</span>
         </Link>
       </div>
     </SitePage>

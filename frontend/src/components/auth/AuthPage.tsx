@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { logout, submitAuth, useAuth } from '../../hooks/useAuth'
+import { useT, type Key } from '../../i18n'
 import { Link, navigate } from '../../lib/router'
 import { GoogleButton } from './GoogleButton'
+import { LangToggle } from '../LangToggle'
 import { ThemeToggle } from '../ThemeToggle'
 import { LogoMark } from '../Logo'
 import '../../auth.css'
@@ -12,21 +14,11 @@ type Mode = 'login' | 'register'
 // Where each kind of user lands after logging in.
 const HOME: Record<Role, string> = { reader: '/pembaca', writer: '/penulis', publisher: '/penerbit' }
 
-const COPY: Record<Role, { title: string; note: string; other?: { to: string; label: string } }> = {
-  reader: {
-    title: 'Pembaca',
-    note: 'Membaca di NewLitera tetap gratis tanpa akun. Akun pembaca disiapkan untuk menyimpan karya yang kamu sukai.',
-    other: { to: '/masuk-penulis', label: 'Kamu penulis? Masuk di sini' },
-  },
-  writer: {
-    title: 'Penulis',
-    note: 'Akun penulis dipakai untuk mengirim naskah ke penerbit. Fitur kirim naskah akan segera hadir.',
-    other: { to: '/masuk', label: 'Kamu pembaca? Masuk di sini' },
-  },
-  publisher: {
-    title: 'Penerbit',
-    note: 'Halaman ini khusus penerbit NewLitera: meninjau naskah yang dikirim penulis dan menerbitkannya ke perpustakaan.',
-  },
+// The texts of each page are in i18n (by role); this says which link leads to the other login page.
+const OTHER: Record<Role, { to: string; label: Key } | undefined> = {
+  reader: { to: '/masuk-penulis', label: 'auth.other.reader' },
+  writer: { to: '/masuk', label: 'auth.other.writer' },
+  publisher: undefined,
 }
 
 /**
@@ -34,6 +26,7 @@ const COPY: Record<Role, { title: string; note: string; other?: { to: string; la
  * Publishers cannot sign up here (see backend/scripts/makePublisher.ts).
  */
 export function AuthPage({ role }: { role: Role }) {
+  const t = useT()
   const auth = useAuth()
   const [mode, setMode] = useState<Mode>('login')
   const [name, setName] = useState('')
@@ -41,11 +34,11 @@ export function AuthPage({ role }: { role: Role }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const copy = COPY[role]
+  const other = OTHER[role]
 
   useEffect(() => {
-    document.title = `Masuk sebagai ${copy.title.toLowerCase()} · NewLitera`
-  }, [copy.title])
+    document.title = t(`auth.docTitle.${role}`)
+  }, [t, role])
 
   // Another page, another account type: start with a clean form.
   useEffect(() => {
@@ -73,42 +66,45 @@ export function AuthPage({ role }: { role: Role }) {
   return (
     <div className="auth">
       <header className="auth__bar">
-        <Link to="/" className="wordmark" aria-label="NewLitera, kembali ke beranda">
+        <Link to="/" className="wordmark" aria-label={t('common.backHomeAria')}>
           <LogoMark className="wordmark__n" />
           <span className="wordmark__name">NewLitera</span>
         </Link>
-        <ThemeToggle />
+        <div className="auth__tools">
+          <LangToggle />
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="auth__main">
         <div className="auth__card">
-          <p className="auth__kind">Akun {copy.title.toLowerCase()}</p>
+          <p className="auth__kind">{t(`auth.kind.${role}`)}</p>
 
           {user ? (
             <>
-              <h1>Halo, {user.name}</h1>
-              <p className="auth__note">Kamu sudah masuk sebagai {user.role === 'writer' ? 'penulis' : user.role === 'reader' ? 'pembaca' : 'penerbit'}.</p>
+              <h1>{t('common.hello', { name: user.name })}</h1>
+              <p className="auth__note">{t('auth.loggedAs', { role: t(`role.${user.role}`) })}</p>
               <div className="auth__actions">
                 <Link to={HOME[user.role]} className="btn">
-                  {user.role === 'reader' ? 'Ke halaman saya' : user.role === 'writer' ? 'Ke ruang penulis' : 'Ke ruang penerbit'}
+                  {t(`auth.go.${user.role}`)}
                 </Link>
                 <button type="button" className="auth__link" onClick={() => void logout()}>
-                  Keluar
+                  {t('common.logout')}
                 </button>
               </div>
             </>
           ) : (
             <>
-              <h1>{mode === 'login' ? 'Masuk' : 'Daftar'}</h1>
-              <p className="auth__note">{copy.note}</p>
+              <h1>{mode === 'login' ? t('common.login') : t('common.signup')}</h1>
+              <p className="auth__note">{t(`auth.note.${role}`)}</p>
 
               {role !== 'publisher' && (
-              <div className="auth__tabs" role="group" aria-label="Masuk atau daftar">
+              <div className="auth__tabs" role="group" aria-label={t('auth.tabsAria')}>
                 <button type="button" aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setError('') }}>
-                  Masuk
+                  {t('common.login')}
                 </button>
                 <button type="button" aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setError('') }}>
-                  Daftar
+                  {t('common.signup')}
                 </button>
               </div>
               )}
@@ -116,16 +112,16 @@ export function AuthPage({ role }: { role: Role }) {
               <form onSubmit={submit} noValidate>
                 {mode === 'register' && (
                   <label>
-                    Nama
+                    {t('auth.name')}
                     <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} required />
                   </label>
                 )}
                 <label>
-                  Email
+                  {t('common.email')}
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" required />
                 </label>
                 <label>
-                  Kata sandi
+                  {t('auth.password')}
                   <input
                     type="password"
                     value={password}
@@ -134,7 +130,7 @@ export function AuthPage({ role }: { role: Role }) {
                     minLength={8}
                     required
                   />
-                  {mode === 'register' && <small>Paling sedikit 8 karakter.</small>}
+                  {mode === 'register' && <small>{t('auth.passwordHint')}</small>}
                 </label>
 
                 {error && (
@@ -144,26 +140,26 @@ export function AuthPage({ role }: { role: Role }) {
                 )}
 
                 <button type="submit" className="btn" disabled={busy}>
-                  {busy ? 'Sebentar…' : mode === 'login' ? 'Masuk' : 'Buat akun'}
+                  {busy ? t('common.wait') : mode === 'login' ? t('common.login') : t('auth.create')}
                 </button>
               </form>
 
               {role !== 'publisher' && (
                 <>
-                  <p className="auth__or">atau</p>
+                  <p className="auth__or">{t('auth.or')}</p>
                   <GoogleButton role={role} onDone={() => navigate(HOME[role])} onError={setError} />
                 </>
               )}
 
               {mode === 'login' && (
                 <Link to="/lupa-sandi" className="auth__link">
-                  Lupa kata sandi?
+                  {t('auth.forgot')}
                 </Link>
               )}
 
-              {copy.other && (
-                <Link to={copy.other.to} className="auth__link">
-                  {copy.other.label}
+              {other && (
+                <Link to={other.to} className="auth__link">
+                  {t(other.label)}
                 </Link>
               )}
             </>

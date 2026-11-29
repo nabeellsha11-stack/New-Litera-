@@ -1,5 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
 import { Botanical } from '../art/Botanical'
+import { useLang, useT, type Lang } from '../i18n'
 
 interface Props {
   /** When true the old book opens by itself and the pen writes once. */
@@ -10,18 +11,37 @@ interface Props {
 // What the pen writes: the left page first, then the right one. `len` is how wide each line
 // is, in percent of the page, so the pen and the ink reveal (see "Magic book" in App.css) move
 // together. The timeline in App.css is made for exactly these eight lines.
-const LEFT = [
-  { text: 'Dahulu, kata-kata', len: 58 },
-  { text: 'tidur di rak sunyi,', len: 65 },
-  { text: 'menunggu seseorang', len: 62 },
-  { text: 'membuka halamannya.', len: 65 },
-]
-const RIGHT = [
-  { text: 'Pada suatu malam,', len: 54 },
-  { text: 'sebuah kata terbangun', len: 67 },
-  { text: 'dan menemukan', len: 46 },
-  { text: 'rumahnya.', len: 29 },
-]
+// The same four lines on each page in both languages, so the timeline fits either.
+const POEM: Record<Lang, { left: { text: string; len: number }[]; right: { text: string; len: number }[] }> = {
+  id: {
+    left: [
+      { text: 'Dahulu, kata-kata', len: 58 },
+      { text: 'tidur di rak sunyi,', len: 65 },
+      { text: 'menunggu seseorang', len: 62 },
+      { text: 'membuka halamannya.', len: 65 },
+    ],
+    right: [
+      { text: 'Pada suatu malam,', len: 54 },
+      { text: 'sebuah kata terbangun', len: 67 },
+      { text: 'dan menemukan', len: 46 },
+      { text: 'rumahnya.', len: 29 },
+    ],
+  },
+  en: {
+    left: [
+      { text: 'Once, words slept', len: 58 },
+      { text: 'on a quiet shelf,', len: 58 },
+      { text: 'waiting for someone', len: 65 },
+      { text: 'to open its pages.', len: 62 },
+    ],
+    right: [
+      { text: 'One night,', len: 34 },
+      { text: 'a word woke up', len: 48 },
+      { text: 'and found', len: 31 },
+      { text: 'its home.', len: 31 },
+    ],
+  },
+}
 
 // Specks of light that rise from the pages once the book is open.
 const MOTES = Array.from({ length: 14 }, (_, i) => ({
@@ -76,12 +96,14 @@ function Lines({ lines, first }: { lines: { text: string; len: number }[]; first
  * on the right one. Everything is CSS: 3D page turns, a pen path, and clip-path ink.
  */
 export function MagicBook({ open, ref }: Props) {
+  const t = useT()
+  const poem = POEM[useLang()]
   return (
     <div
       ref={ref}
       className={`book${open ? ' is-open' : ''}`}
       role="img"
-      aria-label="Buku tua bertuliskan Dunia Sastra yang terbuka sendiri, sementara sebuah pena menulis di halaman kiri dan kanannya"
+      aria-label={t('book.aria')}
     >
       <div className="book__glow" />
       <div className="book__stage" aria-hidden="true">
@@ -91,7 +113,7 @@ export function MagicBook({ open, ref }: Props) {
 
           {/* The right-hand page of the open book. */}
           <div className="page page--base">
-            <Lines lines={RIGHT} first={4} />
+            <Lines lines={poem.right} first={4} />
           </div>
 
           {/* The pages that turn, last page first, then the cover on top. */}
@@ -99,7 +121,7 @@ export function MagicBook({ open, ref }: Props) {
             <div className="leaf__face leaf__front page" />
             {/* This is the left-hand page of the open book. */}
             <div className="leaf__face leaf__back page page--left">
-              <Lines lines={LEFT} first={0} />
+              <Lines lines={poem.left} first={0} />
             </div>
           </div>
           <div className="leaf leaf--2" style={{ '--z0': '2px', '--z1': '3px', '--wob': '-5deg' } as CSSProperties}>
@@ -127,8 +149,8 @@ export function MagicBook({ open, ref }: Props) {
               <Botanical variant="edge" seed={37} flowers={false} className="cover__leaf cover__leaf--bottom" delay={1.1} />
               <Botanical variant="spray" seed={44} className="cover__spray" delay={1.6} />
               <p className="cover__title">
-                <span>Dunia</span>
-                <span>Sastra</span>
+                <span>{t('book.word1')}</span>
+                <span>{t('book.word2')}</span>
               </p>
             </div>
             <div className="leaf__face leaf__back cover-inside" />

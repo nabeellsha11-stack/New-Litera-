@@ -1,3 +1,4 @@
+import { useT } from '../../i18n'
 import { useRef, useState } from 'react'
 import type { Cover as CoverData } from '../../data/works'
 import { api } from '../../lib/api'
@@ -18,6 +19,7 @@ interface Props {
  * It is saved at once; it does not wait for "Simpan draf". A new picture replaces the old one (which is deleted there).
  */
 export function CoverField({ id, cover, onChange, disabled, maxKb }: Props) {
+  const t = useT()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -30,10 +32,10 @@ export function CoverField({ id, cover, onChange, disabled, maxKb }: Props) {
       const blob = await prepareCover(file, maxKb)
       const res = await fetch(`/api/submissions/${encodeURIComponent(id)}/cover`, { method: 'PUT', headers: { 'Content-Type': blob.type }, body: blob })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(typeof data.message === 'string' ? data.message : 'Gambar tidak bisa disimpan.')
+      if (!res.ok) throw new Error(typeof data.message === 'string' ? data.message : t('img.cannotSave'))
       onChange(data as CoverData)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gambar tidak bisa disimpan.')
+      setError(e instanceof Error ? e.message : t('img.cannotSave'))
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ''
@@ -52,9 +54,9 @@ export function CoverField({ id, cover, onChange, disabled, maxKb }: Props) {
 
   return (
     <fieldset className="coverfield" disabled={disabled}>
-      <legend>Sampul</legend>
+      <legend>{t('cf.legend')}</legend>
       <div className="coverfield__row">
-        {cover ? <CoverImage className="coverfield__img" src={thumb(cover.url, 240)} alt="Sampul naskahmu" width={120} height={180} /> : <div className="coverfield__none">Belum ada sampul</div>}
+        {cover ? <CoverImage className="coverfield__img" src={thumb(cover.url, 240)} alt={t('cf.alt')} width={120} height={180} /> : <div className="coverfield__none">{t('cf.none')}</div>}
         <div className="coverfield__side">
           {id ? (
             <>
@@ -62,21 +64,19 @@ export function CoverField({ id, cover, onChange, disabled, maxKb }: Props) {
                   file picker, and the real input stays reachable by keyboard and screen reader. */}
               <label className="btn coverfield__pick" aria-disabled={busy || disabled || undefined}>
                 <input ref={input} className="coverfield__file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void pick(e.target.files?.[0])} disabled={busy || disabled} />
-                {busy ? 'Menyimpan…' : cover ? 'Ganti gambar' : 'Pilih gambar'}
+                {busy ? t('author.saving') : cover ? t('cf.change') : t('cf.pick')}
               </label>
               {cover && (
                 <button type="button" className="writer__link writer__link--quiet" onClick={() => void remove()} disabled={busy || disabled}>
-                  Hapus sampul
+                  {t('cf.remove')}
                 </button>
               )}
             </>
           ) : (
-            <small>Simpan drafmu dulu, lalu tambahkan sampul.</small>
+            <small>{t('cf.saveFirst')}</small>
           )}
-          <small>
-            JPG, PNG, atau WebP. Gambar dikecilkan otomatis (paling besar 900 × 1350 px) dan hasilnya paling besar {maxKb} KB. Rasio terbaik 2 : 3.
-          </small>
-          {busy && <small role="status">Menyimpan gambar…</small>}
+          <small>{t('cf.hint', { kb: maxKb })}</small>
+          {busy && <small role="status">{t('cf.savingPicture')}</small>}
           {error && (
             <small className="writer__error" role="alert">
               {error}

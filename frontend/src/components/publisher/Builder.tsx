@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { reloadSettings } from '../../hooks/useSettings'
 import { useAuth } from '../../hooks/useAuth'
+import { useT } from '../../i18n'
 import { api } from '../../lib/api'
 import { contrast, isHex, NIGHT, ON_GREEN, ORIGINAL, PAPER, type Motion, type Theme } from '../../lib/site'
 import { WriterShell } from '../writer/WriterShell'
@@ -8,18 +9,15 @@ import { WriterShell } from '../writer/WriterShell'
 type ColourKey = 'accent' | 'accentDark' | 'gold' | 'goldDark'
 
 // What each colour is for, which background it must stand on, and how much contrast that needs (WCAG: 4.5 for text, 3 for large shapes).
-const COLOURS: { key: ColourKey; label: string; help: string; against: string[]; min: number }[] = [
-  { key: 'accent', label: 'Warna utama (terang)', help: 'Tombol, judul, garis aktif. Teks terang tampil di atasnya.', against: [ON_GREEN, PAPER], min: 4.5 },
-  { key: 'accentDark', label: 'Warna utama (malam)', help: 'Sama, untuk mode malam. Teks gelap tampil di atasnya.', against: [NIGHT], min: 4.5 },
-  { key: 'gold', label: 'Warna emas (terang)', help: 'Angka langkah dan garis hiasan.', against: [PAPER], min: 3 },
-  { key: 'goldDark', label: 'Warna emas (malam)', help: 'Sama, untuk mode malam.', against: [NIGHT], min: 3 },
+// (The names and help texts are in i18n, as bld.<key>.label and bld.<key>.help.)
+const COLOURS: { key: ColourKey; against: string[]; min: number }[] = [
+  { key: 'accent', against: [ON_GREEN, PAPER], min: 4.5 },
+  { key: 'accentDark', against: [NIGHT], min: 4.5 },
+  { key: 'gold', against: [PAPER], min: 3 },
+  { key: 'goldDark', against: [NIGHT], min: 3 },
 ]
 
-const MOTIONS: { value: Motion; label: string; help: string }[] = [
-  { value: 'full', label: 'Penuh', help: 'Daun yang jatuh, kilau di tombol utama, dan kerlip.' },
-  { value: 'quiet', label: 'Tenang', help: 'Tanpa daun jatuh, kilau, dan kerlip.' },
-  { value: 'none', label: 'Diam', help: 'Seperti Tenang, dan halaman berganti tanpa efek pudar.' },
-]
+const MOTIONS: Motion[] = ['full', 'quiet', 'none']
 
 const ORIGINALS: Record<ColourKey, string> = ORIGINAL
 
@@ -34,6 +32,7 @@ function worst(value: string, against: string[]): number | null {
  * The reading pages keep their calm look whatever is chosen here (the motion level only removes decoration).
  */
 export function Builder() {
+  const t = useT()
   const auth = useAuth()
   const isPublisher = auth.status === 'ready' && auth.user?.role === 'publisher'
   const [theme, setTheme] = useState<Theme | null>(null)
@@ -42,8 +41,8 @@ export function Builder() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    document.title = 'Tampilan · Ruang penerbit · NewLitera'
-  }, [])
+    document.title = t('bld.docTitle')
+  }, [t])
 
   useEffect(() => {
     if (!isPublisher) return
@@ -75,7 +74,7 @@ export function Builder() {
     setBusy(false)
     if (!result.ok) return setError(result.message)
     void reloadSettings()
-    setNotice('Tampilan tersimpan dan sudah berlaku di seluruh situs.')
+    setNotice(t('bld.saved'))
   }
 
   const reset = () => {
@@ -86,20 +85,18 @@ export function Builder() {
   return (
     <WriterShell role="publisher">
       <div>
-        <p className="writer__kind">Ruang penerbit</p>
-        <h1>Tampilan situs</h1>
+        <p className="writer__kind">{t('rl.kind')}</p>
+        <h1>{t('bld.title')}</h1>
       </div>
-      <p className="writer__lead">
-        Tahap 1 dari pembuat halaman: warna, gerak, dan bagian beranda. Mengubah susunan dan tulisan di halaman belum bisa. Warna yang terlalu pucat atau terlalu gelap ditolak, supaya tulisan tetap terbaca.
-      </p>
+      <p className="writer__lead">{t('bld.lead')}</p>
 
-      {!theme && !error && <p role="status">Memuat…</p>}
+      {!theme && !error && <p role="status">{t('shell.loading')}</p>}
       {!theme && error && <p className="writer__error" role="alert">{error}</p>}
 
       {theme && (
         <form className="settings" onSubmit={save} noValidate>
           <fieldset>
-            <legend>Warna</legend>
+            <legend>{t('bld.coloursLegend')}</legend>
             {COLOURS.map((item) => {
               const value = theme[item.key]
               const ratio = worst(value, item.against)
@@ -108,62 +105,62 @@ export function Builder() {
                 <div key={item.key} className="fieldrow" style={{ alignItems: 'end', gridTemplateColumns: 'auto minmax(8rem, 12rem) 1fr' }}>
                   <input
                     type="color"
-                    aria-label={item.label}
+                    aria-label={t(`bld.${item.key}.label`)}
                     value={isHex(value) ? value : ORIGINALS[item.key]}
                     onChange={(e) => set(item.key, e.target.value)}
                     style={{ width: 52, height: 44, padding: 2, border: '1px solid var(--rule)', background: 'var(--bg)' }}
                   />
                   <label>
-                    {item.label}
-                    <input type="text" value={value} onChange={(e) => set(item.key, e.target.value.trim())} placeholder={`asli ${ORIGINALS[item.key]}`} maxLength={7} />
+                    {t(`bld.${item.key}.label`)}
+                    <input type="text" value={value} onChange={(e) => set(item.key, e.target.value.trim())} placeholder={t('bld.placeholder', { hex: ORIGINALS[item.key] })} maxLength={7} />
                   </label>
                   <small role={bad ? 'alert' : undefined}>
-                    {item.help}{' '}
-                    {value && !isHex(value) ? 'Tulis dengan bentuk #rrggbb.' : ratio === null ? 'Memakai warna asli.' : bad ? `Kontras ${ratio.toFixed(1)}: terlalu rendah (perlu ${item.min}).` : `Kontras ${ratio.toFixed(1)}: baik.`}
+                    {t(`bld.${item.key}.help`)}{' '}
+                    {value && !isHex(value) ? t('bld.hexForm') : ratio === null ? t('bld.original') : bad ? t('bld.low', { ratio: ratio.toFixed(1), min: item.min }) : t('bld.good', { ratio: ratio.toFixed(1) })}
                   </small>
                 </div>
               )
             })}
             <div>
               <button type="button" className="writer__link" onClick={reset}>
-                Pakai semua warna asli
+                {t('bld.reset')}
               </button>
             </div>
           </fieldset>
 
           <fieldset>
-            <legend>Gerak</legend>
-            {MOTIONS.map((item) => (
-              <label key={item.value} className="check">
-                <input type="radio" name="motion" checked={theme.motion === item.value} onChange={() => set('motion', item.value)} />
+            <legend>{t('bld.motionLegend')}</legend>
+            {MOTIONS.map((value) => (
+              <label key={value} className="check">
+                <input type="radio" name="motion" checked={theme.motion === value} onChange={() => set('motion', value)} />
                 <span>
-                  <strong>{item.label}.</strong> {item.help}
+                  <strong>{t(`bld.${value}.label`)}.</strong> {t(`bld.${value}.help`)}
                 </span>
               </label>
             ))}
-            <small>Halaman baca tidak pernah bergerak di atas teks. Pengunjung yang memilih &ldquo;kurangi gerak&rdquo; di perangkatnya tetap dihormati.</small>
+            <small>{t('bld.motionHint')}</small>
           </fieldset>
 
           <fieldset>
-            <legend>Bagian di beranda</legend>
+            <legend>{t('bld.sectionsLegend')}</legend>
             <label className="check">
               <input type="checkbox" checked={theme.showInvite} onChange={(e) => set('showInvite', e.target.checked)} />
-              Ajakan untuk penulis (&ldquo;Ingin menulis sendiri?&rdquo;)
+              {t('bld.showInvite')}
             </label>
             <label className="check">
               <input type="checkbox" checked={theme.showAbout} onChange={(e) => set('showAbout', e.target.checked)} />
-              Bagian Tentang (buku yang terbuka sendiri)
+              {t('bld.showAbout')}
             </label>
-            <small>Halaman /publikasi dan /tentang tetap ada.</small>
+            <small>{t('bld.sectionsHint')}</small>
           </fieldset>
 
           {error && <p className="writer__error" role="alert">{error}</p>}
           {notice && <p className="writer__notice" role="status">{notice}</p>}
           <div className="writer__actions">
             <button type="submit" className="btn" disabled={busy || problems.length > 0}>
-              {busy ? 'Sebentar…' : 'Simpan tampilan'}
+              {busy ? t('common.wait') : t('bld.save')}
             </button>
-            {problems.length > 0 && <span role="status">Perbaiki warna yang kontrasnya rendah dulu.</span>}
+            {problems.length > 0 && <span role="status">{t('bld.fixFirst')}</span>}
           </div>
         </form>
       )}

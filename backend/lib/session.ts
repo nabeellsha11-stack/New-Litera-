@@ -3,9 +3,11 @@ import { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { Session } from '../models/Session';
 import { User } from '../models/User';
+import { currentLang, msg } from './i18n';
 
 const COOKIE = 'nl_session';
-const DAYS = 30;
+export const SESSION_DAYS = 30;
+const DAYS = SESSION_DAYS;
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 function readCookie(req: Request, name: string): string | undefined {
@@ -26,6 +28,8 @@ export async function startSession(res: Response, userId: Types.ObjectId): Promi
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + DAYS * 24 * 60 * 60 * 1000);
     await Session.create({ tokenHash: hash(token), user: userId, expiresAt });
+    // The emails to this person are written in the language they use now.
+    void User.updateOne({ _id: userId }, { lang: currentLang() }).exec();
     res.append('Set-Cookie', `${COOKIE}=${token}; Max-Age=${DAYS * 24 * 60 * 60}; ${cookieFlags()}`);
 }
 
@@ -45,20 +49,19 @@ export async function currentUser(req: Request) {
     return User.findById(session.user).lean();
 }
 
-const ROLE_LABEL = { writer: 'penulis', publisher: 'penerbit' } as const;
 
 /**
  * For routes only one kind of user may use. Returns that user, or answers 401 (not logged in) or 403
  * (logged in as someone else) itself and returns null: the route should then just stop.
  */
-async function requireRole(req: Request, res: Response, role: keyof typeof ROLE_LABEL) {
+async function requireRole(req: Request, res: Response, role: 'writer' | 'publisher') {
     const user = await currentUser(req);
     if (!user) {
-        res.status(401).json({ message: `Silakan masuk sebagai ${ROLE_LABEL[role]}.` });
+        res.status(401).json({ message: msg('session.please-log-in-as-a', { role: msg(`role.${role}`) }) });
         return null;
     }
     if (user.role !== role) {
-        res.status(403).json({ message: `Halaman ini hanya untuk ${ROLE_LABEL[role]}.` });
+        res.status(403).json({ message: msg('session.this-page-is-only-for', { role: msg(`role.${role}`) }) });
         return null;
     }
     return user;
@@ -68,7 +71,7 @@ async function requireRole(req: Request, res: Response, role: keyof typeof ROLE_
 export async function requireUser(req: Request, res: Response) {
     const user = await currentUser(req);
     if (!user) {
-        res.status(401).json({ message: 'Silakan masuk lebih dulu.' });
+        res.status(401).json({ message: msg('session.please-log-in-first') });
         return null;
     }
     return user;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Work } from '../../data/works'
+import { useT } from '../../i18n'
 import { markLibraryReady } from '../../lib/enter'
 import { Link } from '../../lib/router'
 import { LibraryScene } from './LibraryScene'
@@ -11,14 +12,18 @@ import { ReadingCard } from './ReadingCard'
  * or look a title up in the card catalogue and the matching books are lit on their shelves.
  */
 export function LibraryPage() {
+  const t = useT()
   const [query, setQuery] = useState('')
   const [genre, setGenre] = useState('')
   const [selected, setSelected] = useState<Work | null>(null)
   const close = useCallback(() => setSelected(null), [])
 
   useEffect(() => {
-    document.title = 'Perpustakaan Digital · NewLitera'
-    // Tells the walk-in transition that the room is on screen, so it can let go.
+    document.title = `${t('lib.title')} · NewLitera`
+  }, [t])
+
+  // Tells the walk-in transition that the room is on screen, so it can let go.
+  useEffect(() => {
     markLibraryReady()
   }, [])
 
@@ -34,12 +39,12 @@ export function LibraryPage() {
         onSelect={(work) => setSelected(work)}
       />
       <header className="lib-header">
-        <Link to="/" className="lib-header__brand" aria-label="NewLitera, kembali ke beranda">
+        <Link to="/" className="lib-header__brand" aria-label={t('lib.back')}>
           <LogoMark className="lib-header__n" />
           NewLitera
         </Link>
         <Link to="/" className="lib-header__exit">
-          ← Keluar ke beranda
+          {t('lib.exit')}
         </Link>
       </header>
       {selected && <ReadingCard work={selected} onClose={close} />}

@@ -1,6 +1,8 @@
 // The parts of a Hypertext or Interactive Fiction work. The same shape is stored by the backend
 // (backend/models/Work.ts). The first node is where reading starts.
 
+import { tr } from '../i18n'
+
 export interface StoryNode {
   id: string
   /** The words. A link inside them is written [[what the reader sees|id of the next node]]. */
@@ -80,24 +82,24 @@ const linksIn = (text: string): string[] => [...text.matchAll(LINK)].map((match)
  */
 export function findProblems(nodes: DraftNode[], form: 'hypertext' | 'interactive'): string[] {
   const problems: string[] = []
-  if (nodes.length === 0) return ['Tambahkan sedikitnya satu bagian cerita.']
+  if (nodes.length === 0) return [tr('np.none')]
   const ids = new Set(nodes.map((node) => node.id))
 
   for (const node of nodes) {
-    if (!node.text.trim()) problems.push(`Bagian "${node.id}" belum ada isinya.`)
+    if (!node.text.trim()) problems.push(tr('np.empty', { id: node.id }))
     const links = linksIn(node.text)
     for (const target of links) {
-      if (!ids.has(target)) problems.push(`Tautan di bagian "${node.id}" menuju "${target}", yang tidak ada.`)
+      if (!ids.has(target)) problems.push(tr('np.badLink', { id: node.id, target }))
     }
     for (const choice of node.choices) {
-      if (!choice.label.trim()) problems.push(`Ada pilihan tanpa tulisan di bagian "${node.id}".`)
-      if (!ids.has(choice.to)) problems.push(`Pilihan "${choice.label || '…'}" di bagian "${node.id}" belum menuju bagian yang ada.`)
+      if (!choice.label.trim()) problems.push(tr('np.choiceNoText', { id: node.id }))
+      if (!ids.has(choice.to)) problems.push(tr('np.choiceNoTarget', { label: choice.label || '…', id: node.id }))
     }
     if (!node.ending && links.length === 0 && node.choices.length === 0) {
-      problems.push(`Bagian "${node.id}" buntu: beri tautan, pilihan, atau tandai sebagai akhir cerita.`)
+      problems.push(tr('np.deadEnd', { id: node.id }))
     }
   }
-  if (form === 'interactive' && !nodes.some((node) => node.ending)) problems.push('Cerita interaktif perlu sedikitnya satu akhir.')
+  if (form === 'interactive' && !nodes.some((node) => node.ending)) problems.push(tr('np.needEnding'))
 
   const reached = new Set<string>()
   const queue = [nodes[0]!.id]
@@ -112,7 +114,7 @@ export function findProblems(nodes: DraftNode[], form: 'hypertext' | 'interactiv
     }
   }
   for (const node of nodes) {
-    if (!reached.has(node.id)) problems.push(`Bagian "${node.id}" tidak bisa dicapai dari bagian awal.`)
+    if (!reached.has(node.id)) problems.push(tr('np.unreachable', { id: node.id }))
   }
   return problems
 }

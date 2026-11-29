@@ -20,6 +20,25 @@ const nodeSchema = new Schema(
     { _id: false },
 );
 
+// The English version of a work (the writer adds it; it is optional). Everything is text laid over the Indonesian work:
+// - `title`, `excerpt`, `body`: the same fields in English (`body` only for Cyber Literature).
+// - `nodes`: for a Hypertext or Interactive Fiction work, one entry for each part of the Indonesian work, found by its `id`.
+//   The structure (which part leads to which) is the Indonesian one: only the words change. `choices` holds the English
+//   label of each Indonesian choice, in the same order, and `ending` the English name of the ending.
+// The reader shows the English version when English is chosen on the site, and the Indonesian text for anything missing.
+export const englishSchema = new Schema(
+    {
+        title: { type: String, default: '' },
+        excerpt: { type: String, default: '' },
+        body: { type: String, default: '' },
+        nodes: {
+            type: [{ _id: false, id: { type: String, required: true }, text: { type: String, default: '' }, choices: { type: [String], default: [] }, ending: { type: String, default: '' } }],
+            default: [],
+        },
+    },
+    { _id: false },
+);
+
 // A picture inside the text; the text says where it goes with a line of its own, {{gambar:<id>}}. Same shape as in models/Submission.ts.
 const inlineImageSchema = new Schema(
     {
@@ -58,6 +77,8 @@ const workSchema = new Schema(
         nodes: { type: [nodeSchema], default: [] },
         // Only `published` works are shown to readers. The publisher can take a work down (`unpublished`) and put it back.
         status: { type: String, enum: ['draft', 'published', 'unpublished'], default: 'draft' },
+        // The English version, when the writer made one (see englishSchema above).
+        en: { type: englishSchema },
     },
     { timestamps: true },
 );

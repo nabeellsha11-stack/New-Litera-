@@ -1,52 +1,49 @@
+import { useT } from '../../i18n'
 import { Link } from '../../lib/router'
 import { PageHead, SitePage } from './SitePage'
 
 // TODO(kanzul): these two texts are first drafts written from the rules of the project. They have not been
 // checked by a lawyer. Have them checked (and fill in the real name of the operator) before the site opens.
-const DRAFT = 'Ini draf awal, ditulis sebelum situs dibuka. Belum ditinjau ahli hukum, dan akan diperbarui.'
+// (The English text is a translation of the Indonesian draft and is not checked either.)
 
 export function SyaratPage() {
+  const t = useT()
   return (
-    <SitePage title="Syarat dan ketentuan">
-      <PageHead eyebrow="Aturan" title="Syarat dan ketentuan" />
-      <p className="textpage__note">{DRAFT}</p>
+    <SitePage title={t('lg.termsTitle')}>
+      <PageHead eyebrow={t('lg.rules')} title={t('lg.termsTitle')} />
+      <p className="textpage__note">{t('lg.draft')}</p>
 
       <section aria-labelledby="pakai">
-        <h2 id="pakai">Memakai NewLitera</h2>
-        <p>Membaca karya di NewLitera gratis dan tidak memerlukan akun. Dengan memakai situs ini, kamu setuju pada syarat di halaman ini.</p>
+        <h2 id="pakai">{t('lg.use')}</h2>
+        <p>{t('lg.useText')}</p>
       </section>
 
       <section aria-labelledby="akun">
-        <h2 id="akun">Akun</h2>
-        <p>
-          Akun pembaca dan akun penulis terpisah. Jaga kata sandimu. Kamu bertanggung jawab atas apa yang dilakukan lewat akunmu.
-        </p>
+        <h2 id="akun">{t('lg.account')}</h2>
+        <p>{t('lg.accountText')}</p>
       </section>
 
       <section aria-labelledby="karya">
-        <h2 id="karya">Karya penulis</h2>
+        <h2 id="karya">{t('lg.works')}</h2>
         <ul className="rules">
-          <li>Karya yang kamu kirim harus asli buatanmu.</li>
-          <li>Hak cipta tetap milik penulis.</li>
-          <li>Selama sebuah karya diterbitkan, penulis mengizinkan NewLitera menampilkannya di situs ini.</li>
-          <li>Penerbit boleh memperbaiki bahasa, tetapi menghormati maksud penulis.</li>
-          <li>Karya yang ditinjau belum tentu diterbitkan. Naskah yang ditolak tidak dikenai biaya.</li>
-          <li>Tidak boleh ada ujaran kebencian atau isi yang melanggar hukum.</li>
+          <li>{t('lg.w1')}</li>
+          <li>{t('lg.w2')}</li>
+          <li>{t('lg.w3')}</li>
+          <li>{t('lg.w4')}</li>
+          <li>{t('lg.w5')}</li>
+          <li>{t('lg.w6')}</li>
         </ul>
       </section>
 
       <section aria-labelledby="bayar">
-        <h2 id="bayar">Pembayaran</h2>
-        <p>
-          Karya dengan fitur premium dan paket Comfy Read akan berbayar. Pembayaran online belum aktif; aturan lengkapnya (harga,
-          pengembalian dana) akan ditulis di sini sebelum pembayaran dibuka.
-        </p>
+        <h2 id="bayar">{t('lg.pay')}</h2>
+        <p>{t('lg.payText')}</p>
       </section>
 
       <section aria-labelledby="ubah">
-        <h2 id="ubah">Perubahan</h2>
+        <h2 id="ubah">{t('lg.change')}</h2>
         <p>
-          Syarat ini bisa berubah. Pertanyaan? <Link to="/kontak">Hubungi kami</Link>.
+          {t('lg.changeText')} <Link to="/kontak">{t('ab.contactUs')}</Link>.
         </p>
       </section>
     </SitePage>
@@ -54,61 +51,53 @@ export function SyaratPage() {
 }
 
 export function PrivasiPage() {
+  const t = useT()
   return (
-    <SitePage title="Kebijakan privasi">
-      <PageHead eyebrow="Aturan" title="Kebijakan privasi" />
-      <p className="textpage__note">{DRAFT}</p>
+    <SitePage title={t('lg.privTitle')}>
+      <PageHead eyebrow={t('lg.rules')} title={t('lg.privTitle')} />
+      <p className="textpage__note">{t('lg.draft')}</p>
 
       <section aria-labelledby="simpan">
-        <h2 id="simpan">Data yang kami simpan</h2>
+        <h2 id="simpan">{t('lg.stored')}</h2>
         <ul className="rules">
           <li>
-            <strong>Akun:</strong> nama, email, dan jenis akun. Kata sandimu tidak disimpan apa adanya, hanya dalam bentuk acak
-            yang tidak bisa dibaca kembali.
+            <strong>{t('lg.p1')}</strong> {t('lg.p1t')}
           </li>
           <li>
-            <strong>Masuk:</strong> sebuah cookie masuk di browsermu, berlaku 30 hari atau sampai kamu keluar.
+            <strong>{t('lg.p2')}</strong> {t('lg.p2t')}
           </li>
           <li>
-            <strong>Naskah:</strong> naskah dan draf yang kamu kirim sebagai penulis.
+            <strong>{t('lg.p3')}</strong> {t('lg.p3t')}
           </li>
           <li>
-            <strong>Favorit, nilai, dan komentar:</strong> karya yang kamu favoritkan (hanya kamu yang melihatnya), bintang yang kamu beri, dan komentar yang kamu tulis. Nilai rata-rata dan komentar
-            tampil untuk semua pembaca, dengan nama yang kamu pakai di akunmu. Kamu bisa menghapus nilai dan komentarmu sendiri.
+            <strong>{t('lg.p4')}</strong> {t('lg.p4t')}
           </li>
           <li>
-            <strong>Riwayat baca:</strong> untuk akun pembaca, 100 karya terakhir yang kamu baca disimpan supaya kamu bisa kembali ke sana. Hanya kamu yang melihatnya. Kamu bisa mematikan dan menghapusnya di
-            halaman Riwayat baca. Riwayat dan favoritmu dipakai untuk menyarankan karya hanya kalau kamu setuju di halaman Rekomendasi.
+            <strong>{t('lg.p5')}</strong> {t('lg.p5t')}
           </li>
           <li>
-            <strong>Sampul:</strong> gambar sampul yang diunggah penulis disimpan di Cloudinary, layanan penyimpanan gambar.
+            <strong>{t('lg.p6')}</strong> {t('lg.p6t')}
           </li>
           <li>
-            <strong>Pesan:</strong> isi pesan yang kamu kirim lewat halaman Kontak, dengan nama dan emailmu.
+            <strong>{t('lg.p7')}</strong> {t('lg.p7t')}
           </li>
         </ul>
       </section>
 
       <section aria-labelledby="perangkat">
-        <h2 id="perangkat">Yang tersimpan di perangkatmu</h2>
-        <p>
-          Ukuran huruf, mode baca (gulir atau halaman), pilihan terang atau malam, dan akhir cerita yang sudah kamu temukan
-          disimpan di browsermu sendiri. Data ini tidak dikirim ke server.
-        </p>
+        <h2 id="perangkat">{t('lg.device')}</h2>
+        <p>{t('lg.deviceText')}</p>
       </section>
 
       <section aria-labelledby="belum">
-        <h2 id="belum">Yang belum ada</h2>
-        <p>
-          NewLitera belum menampilkan iklan dan belum melacak apa yang kamu baca. Jika fitur rekomendasi atau iklan ditambahkan,
-          pelacakan hanya berjalan setelah kamu menyetujuinya, dan halaman ini akan diperbarui lebih dulu.
-        </p>
+        <h2 id="belum">{t('lg.notYet')}</h2>
+        <p>{t('lg.notYetText')}</p>
       </section>
 
       <section aria-labelledby="hak">
-        <h2 id="hak">Pertanyaan dan permintaan data</h2>
+        <h2 id="hak">{t('lg.rights')}</h2>
         <p>
-          Ingin melihat atau menghapus datamu? <Link to="/kontak">Hubungi kami</Link>.
+          {t('lg.rightsText')} <Link to="/kontak">{t('ab.contactUs')}</Link>.
         </p>
       </section>
     </SitePage>

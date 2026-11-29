@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useReaderRedirect } from '../../hooks/useReaderRedirect'
+import { locale, useT } from '../../i18n'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
 import { rupiah } from '../../lib/site'
@@ -24,6 +25,7 @@ const TRIES = 15
  * returns INTO their own page (/pembaca/pembayaran/hasil); a writer who paid a premium fee sees the plain page.
  */
 export function PaymentResultBody({ base }: { base: '' | '/pembaca' }) {
+  const t = useT()
   const auth = useAuth()
   const user = auth.status === 'ready' ? auth.user : null
   const orderId = new URLSearchParams(window.location.search).get('order_id') ?? ''
@@ -57,47 +59,47 @@ export function PaymentResultBody({ base }: { base: '' | '/pembaca' }) {
     }
   }, [order])
 
-  const day = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  const day = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
 
-  if (auth.status === 'loading') return <p role="status">Memuat…</p>
+  if (auth.status === 'loading') return <p role="status">{t('shell.loading')}</p>
   if (!user) {
     return (
       <>
-        <p>Masuk dulu untuk melihat hasil pembayaranmu.</p>
+        <p>{t('pr.needLogin')}</p>
         <div className="textpage__actions">
           <Link to="/masuk" className="btn">
-            Masuk sebagai pembaca
+            {t('nav.loginReader')}
           </Link>
           <Link to="/masuk-penulis" className="link-arrow">
-            Masuk sebagai penulis <span aria-hidden="true">→</span>
+            {t('nav.loginWriter')} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </>
     )
   }
-  if (!orderId) return <p>Alamat ini tidak lengkap: nomor pesanan tidak ada.</p>
+  if (!orderId) return <p>{t('pr.incomplete')}</p>
   if (error && !order) return <p className="form__error" role="alert">{error}</p>
-  if (!order) return <p role="status">Memeriksa pembayaranmu…</p>
+  if (!order) return <p role="status">{t('pr.checking')}</p>
 
   if (order.status === 'paid') {
     return (
       <>
         <p className="form__done" role="status">
-          <strong>Pembayaran berhasil.</strong> {rupiah(order.amount)} untuk {order.kind === 'comfy' ? `Comfy Read ${order.months} bulan` : 'biaya premium naskahmu'}.
+          <strong>{t('pr.success')}</strong> {order.kind === 'comfy' ? t('pr.forComfy', { amount: rupiah(order.amount), n: order.months ?? 0 }) : t('pr.forPremium', { amount: rupiah(order.amount) })}
         </p>
         {order.kind === 'comfy' ? (
-          <p>{comfyUntil ? `Iklan dimatikan sampai ${day(comfyUntil)}.` : 'Iklan dimatikan untuk akunmu.'}</p>
+          <p>{comfyUntil ? t('pr.adsUntil', { date: day(comfyUntil) }) : t('pr.adsOff')}</p>
         ) : (
-          <p>Penerbit akan menerbitkan naskahmu ke perpustakaan.</p>
+          <p>{t('pr.willPublish')}</p>
         )}
         <div className="textpage__actions">
           {order.kind === 'comfy' ? (
             <Link to={base === '/pembaca' ? '/pembaca' : '/perpustakaan'} className="btn">
-              {base === '/pembaca' ? 'Ke halaman saya' : 'Baca di perpustakaan'}
+              {base === '/pembaca' ? t('auth.go.reader') : t('pr.readInLib')}
             </Link>
           ) : (
             <Link to={order.submission ? `/penulis/naskah/${order.submission}` : '/penulis'} className="btn">
-              Kembali ke naskah
+              {t('pr.backToManuscript')}
             </Link>
           )}
         </div>
@@ -107,10 +109,10 @@ export function PaymentResultBody({ base }: { base: '' | '/pembaca' }) {
   if (order.status === 'pending') {
     return (
       <>
-        <p role="status">Menunggu konfirmasi pembayaran dari Midtrans. {tries >= TRIES ? 'Belum ada kabar. Jika kamu sudah membayar, tunggu sebentar lalu periksa lagi.' : 'Halaman ini memeriksa sendiri.'}</p>
+        <p role="status">{t('pr.waiting')} {tries >= TRIES ? t('pr.noNews') : t('pr.selfChecks')}</p>
         <div className="textpage__actions">
           <button type="button" className="btn" onClick={() => { setTries(0); void check() }}>
-            Periksa lagi
+            {t('pr.checkAgain')}
           </button>
         </div>
       </>
@@ -119,11 +121,11 @@ export function PaymentResultBody({ base }: { base: '' | '/pembaca' }) {
   return (
     <>
       <p className="form__error" role="alert">
-        {order.status === 'expired' ? 'Waktu pembayaran habis.' : 'Pembayaran tidak berhasil.'} Tidak ada uang yang dipotong untuk pesanan ini.
+        {order.status === 'expired' ? t('pr.expired') : t('pr.failed')} {t('pr.noMoney')}
       </p>
       <div className="textpage__actions">
         <Link to={order.kind === 'comfy' ? `${base}/comfy-read/bayar` : order.submission ? `/penulis/naskah/${order.submission}/bayar` : '/penulis'} className="btn">
-          Coba bayar lagi
+          {t('pr.tryAgain')}
         </Link>
       </div>
     </>
@@ -132,18 +134,20 @@ export function PaymentResultBody({ base }: { base: '' | '/pembaca' }) {
 
 /** The public address (writers' premium fee, and old links). A logged-in reader is sent into their own page. */
 export function PaymentResult() {
+  const t = useT()
   const redirecting = useReaderRedirect('/pembaca/pembayaran/hasil')
   if (redirecting) return null
   return (
-    <PageFrame inShell={false} eyebrow="Pembayaran" title="Hasil pembayaran">
+    <PageFrame inShell={false} eyebrow={t('pr.eyebrow')} title={t('pr.title')}>
       <PaymentResultBody base="" />
     </PageFrame>
   )
 }
 
 export function MePaymentResult() {
+  const t = useT()
   return (
-    <PageFrame inShell eyebrow="Pembayaran" title="Hasil pembayaran">
+    <PageFrame inShell eyebrow={t('pr.eyebrow')} title={t('pr.title')}>
       <PaymentResultBody base="/pembaca" />
     </PageFrame>
   )

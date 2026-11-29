@@ -1,12 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-
-const TITLE = 'Tempat Kata Menemukan Rumahnya.'
+import { useT, type Key } from '../i18n'
 
 // The three lines of the headline, and where each one sits in the drawing (viewBox units).
-const LINES = [
-  { text: 'Tempat Kata', y: 84 },
-  { text: 'Menemukan', y: 206 },
-  { text: 'Rumahnya.', y: 328 },
+const LINES: { text: Key; y: number }[] = [
+  { text: 'hero.line1', y: 84 },
+  { text: 'hero.line2', y: 206 },
+  { text: 'hero.line3', y: 328 },
 ]
 const VIEW_BOX = '0 -8 560 400'
 const FONT = '"Allura"'
@@ -18,6 +17,7 @@ const FONT = '"Allura"'
  * reduced motion, or before the font has loaded, the finished lettering is shown.
  */
 export function HandwrittenTitle() {
+  const t = useT()
   const [ready, setReady] = useState(false)
 
   // Start drawing only when the script font is there, so the pen does not draw a fallback face.
@@ -35,19 +35,20 @@ export function HandwrittenTitle() {
   }, [])
 
   let letter = 0
+  const lines = LINES.map((line) => ({ ...line, words: t(line.text) }))
 
   return (
     <>
-      <span className="sr-only">{TITLE}</span>
+      <span className="sr-only">{lines.map((line) => line.words).join(' ')}</span>
       <svg
         className={`headline${ready ? ' is-ready' : ''}`}
         viewBox={VIEW_BOX}
         aria-hidden="true"
         focusable="false"
       >
-        {LINES.map((line) => (
+        {lines.map((line) => (
           <text key={line.text} x={0} y={line.y}>
-            {[...line.text].map((char, i) =>
+            {[...line.words].map((char, i) =>
               char === ' ' ? (
                 <tspan key={i}>{' '}</tspan>
               ) : (

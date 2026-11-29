@@ -1,10 +1,11 @@
+import { useT } from '../../i18n'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
 import { rupiah } from '../../lib/site'
-import { FORM_LABEL, isPremium, KIND_LABEL, type Submission } from '../../lib/submissions'
+import { isPremium, type Submission } from '../../lib/submissions'
 import { WriterShell } from './WriterShell'
 
 /**
@@ -12,6 +13,7 @@ import { WriterShell } from './WriterShell'
  * Midtrans' payment page; the writer comes back to /pembayaran/hasil, which asks the server what really happened.
  */
 export function PayPremium({ id }: { id: string }) {
+  const t = useT()
   const auth = useAuth()
   const isWriter = auth.status === 'ready' && auth.user?.role === 'writer'
   const settings = useSettings()
@@ -22,8 +24,8 @@ export function PayPremium({ id }: { id: string }) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    document.title = 'Bayar biaya premium · NewLitera'
-  }, [])
+    document.title = t('pay.docTitle')
+  }, [t])
 
   useEffect(() => {
     if (!isWriter) return
@@ -58,12 +60,12 @@ export function PayPremium({ id }: { id: string }) {
     <WriterShell>
       <p className="writer__kind">
         <Link to={`/penulis/naskah/${id}`} className="writer__link">
-          ← Naskah
+          {t('pay.back')}
         </Link>
       </p>
-      <h1>Biaya premium</h1>
+      <h1>{t('pay.title')}</h1>
 
-      {loading && !error && <p role="status">Memuat…</p>}
+      {loading && !error && <p role="status">{t('shell.loading')}</p>}
       {!loading && !work && error && <p className="writer__error" role="alert">{error}</p>}
 
       {work && (
@@ -71,32 +73,31 @@ export function PayPremium({ id }: { id: string }) {
           <div className="writer__banner">
             <strong>{work.title}</strong>
             <p>
-              {FORM_LABEL[work.form]} · {work.kind ? KIND_LABEL[work.kind] : ''}
+              {t(`form.${work.form}`)} · {work.kind ? t(`kind.${work.kind}`) : ''}
             </p>
           </div>
 
           {canPay ? (
             <>
               <p className="writer__lead">
-                Naskahmu diterima. Karya yang memakai fitur premium (tautan dan pilihan cerita) membayar satu biaya tetap per karya: <strong>{rupiah(fee as number)}</strong>. Setelah dibayar, penerbit
-                menerbitkannya ke perpustakaan.
+                {t('pay.leadA')} <strong>{rupiah(fee as number)}</strong>. {t('pay.leadB')}
               </p>
-              <p className="writer__lead">Kamu akan dialihkan ke halaman pembayaran Midtrans. Kami tidak melihat atau menyimpan data kartu atau rekeningmu.</p>
+              <p className="writer__lead">{t('pay.redirect')}</p>
               {error && <p className="writer__error" role="alert">{error}</p>}
               <div className="writer__actions">
                 <button type="button" className="btn" onClick={() => void pay()} disabled={busy}>
-                  {busy ? 'Mengalihkan…' : `Bayar ${rupiah(fee as number)}`}
+                  {busy ? t('pay.redirecting') : t('pay.pay', { fee: rupiah(fee as number) })}
                 </button>
               </div>
             </>
           ) : work.status === 'paid' ? (
-            <p className="writer__lead">Biaya sudah dibayar. Penerbit akan menerbitkan naskahmu.</p>
+            <p className="writer__lead">{t('ed.paid')}</p>
           ) : work.status === 'published' ? (
-            <p className="writer__lead">Karya ini sudah terbit.</p>
+            <p className="writer__lead">{t('pay.published')}</p>
           ) : work.status === 'accepted' ? (
-            <p className="writer__lead">Naskah ini tidak perlu membayar. Penerbit akan menerbitkannya.</p>
+            <p className="writer__lead">{t('pay.free')}</p>
           ) : (
-            <p className="writer__lead">Biaya baru bisa dibayar setelah naskahmu diterima penerbit.</p>
+            <p className="writer__lead">{t('pay.notYet')}</p>
           )}
         </>
       )}

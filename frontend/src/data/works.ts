@@ -15,6 +15,8 @@ export interface Cover {
 export interface Work {
   id: string
   title: string
+  /** The English title and excerpt, when the writer added them (the lists only get these two). */
+  en?: { title?: string; excerpt?: string }
   author: string
   form: Form
   kind: Kind

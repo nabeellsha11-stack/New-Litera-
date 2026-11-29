@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Work } from '../../data/works'
 import { useAuth } from '../../hooks/useAuth'
+import { locale, useT } from '../../i18n'
 import { useWorks } from '../../hooks/useWorks'
 import { api } from '../../lib/api'
 import { toWork, ratingText, type ApiCard } from '../../lib/cards'
@@ -25,7 +26,7 @@ interface Summary {
 }
 
 const isReader = (role: string | undefined) => role === 'reader'
-const day = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+const day = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Loads something for a logged-in reader once. `null` while loading, and a message if it failed. */
 function useMine<T>(url: string): { data: T | null; error: string; reload: () => void } {
@@ -52,7 +53,8 @@ function useTitle(title: string) {
 
 /** "Halaman saya": the reader's own start page, with the numbers, what to read next, and the top and newest works. */
 export function ReaderHome() {
-  useTitle('Halaman saya')
+  const t = useT()
+  useTitle(t('back.myPage'))
   const works = useWorks()
   const summary = useMine<Summary>('/api/me/summary')
   const history = useMine<ApiCard[]>('/api/me/history')
@@ -65,56 +67,56 @@ export function ReaderHome() {
   const comfy = s?.comfyUntil && new Date(s.comfyUntil) > new Date() ? day(s.comfyUntil) : null
 
   return (
-    <MeShell title="Halaman saya">
+    <MeShell title={t('back.myPage')}>
       <header className="me__head">
-        <p className="eyebrow">Halaman pembaca</p>
-        <h1>Halo, {s?.name ?? '…'}</h1>
+        <p className="eyebrow">{t('me.eyebrow')}</p>
+        <h1>{t('common.hello', { name: s?.name ?? '…' })}</h1>
       </header>
       {summary.error && <p className="writer__error" role="alert">{summary.error}</p>}
 
-      <section className="me__stats" aria-label="Ringkasan">
+      <section className="me__stats" aria-label={t('me.summaryAria')}>
         <Link to="/pembaca/favorit" className="me__stat">
           <strong>{s?.favorites ?? '–'}</strong>
-          <span>Favorit</span>
+          <span>{t('back.favorites')}</span>
         </Link>
         <Link to="/pembaca/aktivitas" className="me__stat">
           <strong>{s?.ratings ?? '–'}</strong>
-          <span>Dinilai</span>
+          <span>{t('me.statRated')}</span>
         </Link>
         <Link to="/pembaca/aktivitas" className="me__stat">
           <strong>{s?.comments ?? '–'}</strong>
-          <span>Komentar</span>
+          <span>{t('eng.comment')}</span>
         </Link>
         <Link to="/pembaca/riwayat" className="me__stat">
           <strong>{s ? s.read : '–'}</strong>
-          <span>Dibaca</span>
+          <span>{t('me.statRead')}</span>
         </Link>
       </section>
 
       <section className="me__cards">
         <div className="me__panel">
           <h2>Comfy Read</h2>
-          <p>{comfy ? `Aktif sampai ${comfy}. Tidak ada iklan.` : 'Belum aktif. Dengan Comfy Read, iklan sebelum membaca mati.'}</p>
+          <p>{comfy ? t('me.comfyActive', { date: comfy }) : t('me.comfyOff')}</p>
           <Link to="/pembaca/comfy-read" className="link-arrow">
-            {comfy ? 'Lihat paket' : 'Pilih paket'} <span aria-hidden="true">→</span>
+            {comfy ? t('me.viewPlans') : t('me.choosePlan')} <span aria-hidden="true">→</span>
           </Link>
         </div>
         <div className="me__panel">
-          <h2>Rekomendasi</h2>
-          <p>{s?.consent ? 'Saran karya dibuat dari bacaan dan favoritmu.' : 'Izinkan NewLitera memakai riwayat baca dan favoritmu untuk menyarankan karya yang mirip. Kamu yang memutuskan.'}</p>
+          <h2>{t('nav.recs')}</h2>
+          <p>{s?.consent ? t('me.recOn') : t('me.recOff')}</p>
           <Link to="/pembaca/rekomendasi" className="link-arrow">
-            {s?.consent ? 'Lihat saran' : 'Atur sekarang'} <span aria-hidden="true">→</span>
+            {s?.consent ? t('me.seeSuggestions') : t('me.setNow')} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </section>
 
       {suggested.length > 0 && (
         <section aria-labelledby="saran">
-          <h2 id="saran">Rekomendasi untukmu</h2>
+          <h2 id="saran">{t('me.recsForYou')}</h2>
           <div className="wlist__grid">{suggested.map((work) => <WorkCard key={work.id} work={work} />)}</div>
           <p>
             <Link to="/pembaca/rekomendasi" className="link-arrow">
-              Lihat semua saran <span aria-hidden="true">→</span>
+              {t('me.allSuggestions')} <span aria-hidden="true">→</span>
             </Link>
           </p>
         </section>
@@ -122,22 +124,22 @@ export function ReaderHome() {
 
       {resume.length > 0 && (
         <section aria-labelledby="lanjut">
-          <h2 id="lanjut">Lanjutkan membaca</h2>
+          <h2 id="lanjut">{t('me.resume')}</h2>
           <div className="wlist__grid">{resume.map((work) => <WorkCard key={work.id} work={work} />)}</div>
         </section>
       )}
 
       <section aria-labelledby="teratas">
-        <h2 id="teratas">Paling banyak dibaca</h2>
+        <h2 id="teratas">{t('wl.sort.reads')}</h2>
         <div className="wlist__grid">{top.map((work) => <WorkCard key={work.id} work={work} />)}</div>
       </section>
 
       <section aria-labelledby="terbaru">
-        <h2 id="terbaru">Terbaru</h2>
+        <h2 id="terbaru">{t('wl.sort.new')}</h2>
         <div className="wlist__grid">{newest.map((work) => <WorkCard key={work.id} work={work} />)}</div>
         <p>
           <Link to="/pembaca/semua" className="link-arrow">
-            Lihat semua karya <span aria-hidden="true">→</span>
+            {t('me.seeAll')} <span aria-hidden="true">→</span>
           </Link>
         </p>
       </section>
@@ -147,13 +149,14 @@ export function ReaderHome() {
 
 /** Every published work in a list with sorting. The library shelves show only the top works; the rest are here. */
 export function AllWorks() {
-  useTitle('Semua karya')
+  const t = useT()
+  useTitle(t('back.allWorks'))
   return (
-    <MeShell title="Semua karya">
+    <MeShell title={t('back.allWorks')}>
       <header className="me__head">
-        <p className="eyebrow">Daftar</p>
-        <h1>Semua karya</h1>
-        <p className="me__lead">Rak perpustakaan hanya memajang karya teratas. Semua karya ada di sini.</p>
+        <p className="eyebrow">{t('me.list')}</p>
+        <h1>{t('back.allWorks')}</h1>
+        <p className="me__lead">{t('me.allLead')}</p>
       </header>
       <WorkList remote />
     </MeShell>
@@ -161,7 +164,8 @@ export function AllWorks() {
 }
 
 export function Favorites() {
-  useTitle('Favorit')
+  const t = useT()
+  useTitle(t('back.favorites'))
   const mine = useMine<ApiCard[]>('/api/me/favorites/works')
   const [error, setError] = useState('')
   const remove = async (work: Work) => {
@@ -170,11 +174,11 @@ export function Favorites() {
     mine.reload()
   }
   return (
-    <MeShell title="Favorit">
+    <MeShell title={t('back.favorites')}>
       <header className="me__head">
-        <p className="eyebrow">Tersimpan</p>
-        <h1>Favorit</h1>
-        <p className="me__lead">Tandai karya dengan ♡ di halaman baca, dan karya itu masuk ke sini.</p>
+        <p className="eyebrow">{t('me.saved')}</p>
+        <h1>{t('back.favorites')}</h1>
+        <p className="me__lead">{t('me.favLead')}</p>
       </header>
       {(mine.error || error) && <p className="writer__error" role="alert">{mine.error || error}</p>}
       {!mine.data && !mine.error && <SkeletonCards count={10} />}
@@ -182,10 +186,10 @@ export function Favorites() {
         <WorkList
           works={mine.data.map(toWork)}
           defaultSort="order"
-          empty="Belum ada favorit. Buka sebuah karya dan tekan ♡."
+          empty={t('me.favEmpty')}
           action={(work) => (
             <button type="button" className="writer__link writer__link--quiet" onClick={() => void remove(work)}>
-              Hapus dari favorit
+              {t('reader.favRemove')}
             </button>
           )}
         />
@@ -195,7 +199,8 @@ export function Favorites() {
 }
 
 export function History() {
-  useTitle('Riwayat baca')
+  const t = useT()
+  useTitle(t('back.history'))
   const mine = useMine<ApiCard[]>('/api/me/history')
   const profile = useMine<{ historyOn: boolean }>('/api/me/profile')
   const [error, setError] = useState('')
@@ -217,43 +222,43 @@ export function History() {
   }
 
   return (
-    <MeShell title="Riwayat baca">
+    <MeShell title={t('back.history')}>
       <header className="me__head">
-        <p className="eyebrow">Yang sudah kamu baca</p>
-        <h1>Riwayat baca</h1>
-        <p className="me__lead">NewLitera mengingat 100 karya terakhir yang kamu baca, supaya kamu bisa kembali ke sana. Hanya kamu yang melihatnya.</p>
+        <p className="eyebrow">{t('me.histEyebrow')}</p>
+        <h1>{t('back.history')}</h1>
+        <p className="me__lead">{t('me.histLead')}</p>
       </header>
 
-      <div className="me__panel" role="group" aria-label="Pengaturan riwayat">
-        <p>{on ? 'Riwayat baca sedang disimpan.' : 'Riwayat baca sedang dimatikan. Karya yang kamu baca sekarang tidak dicatat.'}</p>
+      <div className="me__panel" role="group" aria-label={t('me.histAria')}>
+        <p>{on ? t('me.histOn') : t('me.histOff')}</p>
         <div className="writer__actions">
           <button type="button" className="writer__link" onClick={() => void setSaving(!on)} disabled={!profile.data}>
-            {on ? 'Berhenti menyimpan riwayat' : 'Simpan riwayat lagi'}
+            {on ? t('me.histStop') : t('me.histStart')}
           </button>
           {confirming ? (
-            <span className="writer__confirm" role="alertdialog" aria-label="Hapus riwayat?">
-              <span>Hapus seluruh riwayat baca?</span>
+            <span className="writer__confirm" role="alertdialog" aria-label={t('me.histDeleteAria')}>
+              <span>{t('me.histDeleteAsk')}</span>
               <button type="button" className="writer__link" onClick={() => void clear()}>
-                Ya, hapus
+                {t('common.yesDelete')}
               </button>
               <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(false)}>
-                Batal
+                {t('common.cancel')}
               </button>
             </span>
           ) : (
             <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(true)} disabled={!mine.data || mine.data.length === 0}>
-              Hapus riwayat
+              {t('me.histDelete')}
             </button>
           )}
         </div>
         <p>
-          Saran karya memakai riwayat ini hanya kalau kamu setuju (<Link to="/pembaca/rekomendasi">atur di Rekomendasi</Link>).
+          {t('me.histNoteA')}<Link to="/pembaca/rekomendasi">{t('me.histNoteLink')}</Link>).
         </p>
       </div>
 
       {(mine.error || error) && <p className="writer__error" role="alert">{mine.error || error}</p>}
       {!Array.isArray(mine.data) && !mine.error && <SkeletonCards count={10} />}
-      {Array.isArray(mine.data) && <WorkList works={mine.data.map(toWork)} defaultSort="order" empty={on ? 'Belum ada riwayat. Baca satu karya, dan ia muncul di sini.' : 'Riwayat kosong.'} />}
+      {Array.isArray(mine.data) && <WorkList works={mine.data.map(toWork)} defaultSort="order" empty={on ? t('me.histEmpty') : t('me.histEmptyOff')} />}
     </MeShell>
   )
 }
@@ -265,7 +270,8 @@ interface Activity {
 
 /** The reader's own ratings and comments, with a way to delete a comment. */
 export function ActivityPage() {
-  useTitle('Nilai dan komentar')
+  const t = useT()
+  useTitle(t('back.activity'))
   const mine = useMine<Activity>('/api/me/activity')
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -285,19 +291,19 @@ export function ActivityPage() {
   const ratingsPaging = usePaging(a?.ratings.length ?? 0, { url: false })
   const commentsPaging = usePaging(a?.comments.length ?? 0, { url: false })
   return (
-    <MeShell title="Nilai dan komentar">
+    <MeShell title={t('back.activity')}>
       <header className="me__head">
-        <p className="eyebrow">Suaramu</p>
-        <h1>Nilai dan komentar</h1>
+        <p className="eyebrow">{t('me.voice')}</p>
+        <h1>{t('back.activity')}</h1>
       </header>
       {(mine.error || error) && <p className="writer__error" role="alert">{mine.error || error}</p>}
       {!a && !mine.error && <SkeletonRows count={4} />}
       {a && (
         <>
           <section aria-labelledby="nilai">
-            <h2 id="nilai">Penilaianku ({a.ratings.length})</h2>
+            <h2 id="nilai">{t('me.myRatings', { n: a.ratings.length })}</h2>
             {a.ratings.length === 0 ? (
-              <p className="wlist__empty">Belum ada penilaian. Beri bintang di bawah teks sebuah karya.</p>
+              <p className="wlist__empty">{t('me.noRatings')}</p>
             ) : (
               <ul className="me__list">
                 {ratingsPaging.slice(a.ratings).map((item) => (
@@ -305,21 +311,21 @@ export function ActivityPage() {
                     <Link to={`/baca/${encodeURIComponent(item.work.slug)}`}>{item.work.title}</Link>
                     <span>
                       {'★'.repeat(item.stars)}
-                      {'☆'.repeat(5 - item.stars)} · {formatDate(item.at)} · rata-rata {ratingText(item.work)}
+                      {'☆'.repeat(5 - item.stars)} · {formatDate(item.at)} · {t('me.avg', { rating: ratingText(item.work) })}
                     </span>
                     <button type="button" className="writer__link writer__link--quiet" onClick={() => void removeRating(item.work.slug)}>
-                      Hapus nilai
+                      {t('me.removeRating')}
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            <Paging page={ratingsPaging.page} pages={ratingsPaging.pages} per={ratingsPaging.per} total={a.ratings.length} onPage={ratingsPaging.setPage} onPer={(n) => { ratingsPaging.setPer(n); commentsPaging.setPer(n) }} noun="penilaian" />
+            <Paging page={ratingsPaging.page} pages={ratingsPaging.pages} per={ratingsPaging.per} total={a.ratings.length} onPage={ratingsPaging.setPage} onPer={(n) => { ratingsPaging.setPer(n); commentsPaging.setPer(n) }} noun={t('noun.ratings')} />
           </section>
           <section aria-labelledby="komentar">
-            <h2 id="komentar">Komentarku ({a.comments.length})</h2>
+            <h2 id="komentar">{t('me.myComments', { n: a.comments.length })}</h2>
             {a.comments.length === 0 ? (
-              <p className="wlist__empty">Belum ada komentar.</p>
+              <p className="wlist__empty">{t('eng.none')}</p>
             ) : (
               <ul className="me__list">
                 {commentsPaging.slice(a.comments).map((item) => (
@@ -328,25 +334,25 @@ export function ActivityPage() {
                     <span className="me__quote">{item.text}</span>
                     <span>{formatDate(item.at)}</span>
                     {confirming === item.id ? (
-                      <span className="writer__confirm" role="alertdialog" aria-label="Hapus komentar?">
-                        <span>Hapus komentar ini?</span>
+                      <span className="writer__confirm" role="alertdialog" aria-label={t('eng.deleteAria')}>
+                        <span>{t('eng.deleteAsk')}</span>
                         <button type="button" className="writer__link" onClick={() => void removeComment(item.work.slug, item.id)}>
-                          Ya, hapus
+                          {t('common.yesDelete')}
                         </button>
                         <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(null)}>
-                          Batal
+                          {t('common.cancel')}
                         </button>
                       </span>
                     ) : (
                       <button type="button" className="writer__link writer__link--quiet" onClick={() => setConfirming(item.id)}>
-                        Hapus komentar
+                        {t('me.deleteComment')}
                       </button>
                     )}
                   </li>
                 ))}
               </ul>
             )}
-            <Paging page={commentsPaging.page} pages={commentsPaging.pages} per={commentsPaging.per} total={a.comments.length} onPage={commentsPaging.setPage} onPer={(n) => { commentsPaging.setPer(n); ratingsPaging.setPer(n) }} noun="komentar" />
+            <Paging page={commentsPaging.page} pages={commentsPaging.pages} per={commentsPaging.per} total={a.comments.length} onPage={commentsPaging.setPage} onPer={(n) => { commentsPaging.setPer(n); ratingsPaging.setPer(n) }} noun={t('noun.comments')} />
           </section>
         </>
       )}

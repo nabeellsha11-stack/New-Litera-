@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface Props {
   /** Use \n for a line break. */
@@ -28,9 +28,15 @@ const lines = (text: string) =>
  */
 export function TypeWriter({ text, speed = 70, delay = 0, className }: Props) {
   const [count, setCount] = useState(() => (prefersReducedMotion() ? text.length : 0))
+  const firstText = useRef(text)
 
   useEffect(() => {
     if (prefersReducedMotion()) return
+    // The text changed after the first typing (the language was switched): show it at once instead of typing it again.
+    if (text !== firstText.current) {
+      setCount(text.length)
+      return
+    }
     let timer = 0
     let typed = 0
     const start = window.setTimeout(() => {

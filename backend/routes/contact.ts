@@ -2,6 +2,7 @@ import { Request, Response, Router } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { requirePublisher } from '../lib/session';
 import { Message, TOPICS, type Topic } from '../models/Message';
+import { msg } from '../lib/i18n';
 
 // The Kontak page. Anyone may send a message (no login); only the publisher reads them.
 export const contactRouter = Router();
@@ -34,13 +35,13 @@ contactRouter.post('/', async (req: Request, res: Response) => {
     const topic = text(req.body?.topic) || 'umum';
     const message = text(req.body?.text);
 
-    if (name.length < 2 || name.length > 60) return void res.status(400).json({ message: 'Nama harus 2 sampai 60 huruf.' });
-    if (!EMAIL.test(email) || email.length > 120) return void res.status(400).json({ message: 'Alamat email tidak valid.' });
-    if (!isTopic(topic)) return void res.status(400).json({ message: 'Topik tidak dikenal.' });
+    if (name.length < 2 || name.length > 60) return void res.status(400).json({ message: msg('common.the-name-must-be-2') });
+    if (!EMAIL.test(email) || email.length > 120) return void res.status(400).json({ message: msg('common.the-email-address-is-not') });
+    if (!isTopic(topic)) return void res.status(400).json({ message: msg('contact.unknown-topic') });
     if (message.length < TEXT_MIN || message.length > TEXT_MAX) {
-        return void res.status(400).json({ message: `Pesan harus ${TEXT_MIN} sampai ${TEXT_MAX} huruf.` });
+        return void res.status(400).json({ message: msg('contact.the-message-must-be-to', { TEXT_MIN, TEXT_MAX }) });
     }
-    if (tooMany(String(req.ip))) return void res.status(429).json({ message: 'Terlalu banyak pesan. Coba lagi nanti.' });
+    if (tooMany(String(req.ip))) return void res.status(429).json({ message: msg('contact.too-many-messages-try-again') });
 
     await Message.create({ name, email, topic, text: message });
     res.status(201).json({ ok: true });
@@ -57,9 +58,9 @@ contactRouter.get('/', async (req: Request, res: Response) => {
 contactRouter.post('/:id/read', async (req: Request, res: Response) => {
     if (!(await requirePublisher(req, res))) return;
     const id = String(req.params.id);
-    if (!isValidObjectId(id)) return void res.status(404).json({ message: 'Pesan tidak ditemukan.' });
+    if (!isValidObjectId(id)) return void res.status(404).json({ message: msg('contact.message-not-found') });
     const changed = await Message.findByIdAndUpdate(id, { read: req.body?.read !== false }, { new: true }).lean();
-    if (!changed) return void res.status(404).json({ message: 'Pesan tidak ditemukan.' });
+    if (!changed) return void res.status(404).json({ message: msg('contact.message-not-found') });
     res.json(changed);
 });
 
@@ -67,6 +68,6 @@ contactRouter.delete('/:id', async (req: Request, res: Response) => {
     if (!(await requirePublisher(req, res))) return;
     const id = String(req.params.id);
     const removed = isValidObjectId(id) ? await Message.findByIdAndDelete(id) : null;
-    if (!removed) return void res.status(404).json({ message: 'Pesan tidak ditemukan.' });
+    if (!removed) return void res.status(404).json({ message: msg('contact.message-not-found') });
     res.json({ ok: true });
 });

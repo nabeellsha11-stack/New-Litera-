@@ -32,4 +32,7 @@ export const useGenres = () => useSyncExternalStore(subscribe, () => genres)
 export const reloadGenres = () => load()
 
 /** "uji-romansa" -> "Uji Romansa" (the slug itself if the genre is gone). */
-export const genreName = (list: Genre[], slug: string) => list.find((genre) => genre.slug === slug)?.name ?? slug
+export const genreName = (list: Genre[], slug: string) => showGenre(list.find((genre) => genre.slug === slug)?.name ?? slug)
+
+/** A genre is saved in lowercase (the publisher and the writers may type it any way) and always shown in capitals. */
+export const showGenre = (name: string) => name.toUpperCase()

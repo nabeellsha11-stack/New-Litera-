@@ -14,6 +14,10 @@ const userSchema = new Schema(
         passwordHash: { type: String, required: true, select: false },
         // Google's id for this person, when they signed in with Google (see routes/auth.ts, POST /google).
         googleId: { type: String, unique: true, sparse: true },
+        // Emails about the user's manuscripts (a writer) or about manuscripts that were sent (a publisher). Missing means on.
+        notifyEmail: { type: Boolean },
+        // The language the user last used on the site: the emails they get are written in it (see lib/notify.ts).
+        lang: { type: String, enum: ['id', 'en'] },
         // Comfy Read: no ads until this moment (a paid plan; see routes/payments.ts).
         comfyUntil: { type: Date },
         // Did the reader agree that NewLitera remembers what they read and like, for recommendations?

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useT } from '../../i18n'
 import type { InlineImage } from '../../lib/inlineImages'
 import { splitLinks, type StoryNode } from '../../lib/nodes'
 import { TextBlocks } from './TextBlocks'
@@ -34,6 +35,7 @@ function readEndings(slug: string): string[] {
  * found are remembered on this device.
  */
 export function NodeReader({ slug, nodes, mode, poem, remember = true, images }: Props) {
+  const t = useT()
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
   const start = nodes[0]?.id ?? ''
   // The nodes the reader came through, ending with the one on the page.
@@ -93,7 +95,7 @@ export function NodeReader({ slug, nodes, mode, poem, remember = true, images }:
       </div>
 
       {node.choices && node.choices.length > 0 && (
-        <div className="story__choices" role="group" aria-label="Pilihanmu">
+        <div className="story__choices" role="group" aria-label={t('story.choices')}>
           {node.choices.map((choice) => (
             <button key={choice.to + choice.label} type="button" className="choice" onClick={() => go(choice.to)}>
               {choice.label}
@@ -104,20 +106,20 @@ export function NodeReader({ slug, nodes, mode, poem, remember = true, images }:
 
       {node.ending && (
         <p className="story__ending" role="status">
-          <span>Akhir</span> {node.ending}
+          <span>{t('story.end')}</span> {node.ending}
         </p>
       )}
 
       <div className="story__nav">
         <button type="button" className="story__step" onClick={back} disabled={trail.length < 2}>
-          ← Kembali
+          {t('story.back')}
         </button>
         <button type="button" className="story__step" onClick={restart} disabled={trail.length < 2}>
-          Baca dari awal
+          {t('story.restart')}
         </button>
         {mode === 'choice' && totalEndings > 0 && (
           <span className="story__count">
-            Akhir ditemukan: {found.length} dari {totalEndings}
+            {t('story.found', { found: found.length, total: totalEndings })}
           </span>
         )}
       </div>

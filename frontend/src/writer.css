@@ -552,6 +552,20 @@
   cursor: pointer;
 }
 
+/* The general rule for disabled boxes must not show the hidden checkbox of a chip that cannot be picked (the third genre is picked). */
+.writer .genres__chip input:disabled {
+  opacity: 0;
+  cursor: not-allowed;
+}
+
+/* A genre the manuscript uses, shown when it can no longer be changed: a label, not a choice. */
+.genres__chip--static {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+  cursor: default;
+}
+
 /* ---- Small forms and tables of the publisher's settings pages ---- */
 .settings {
   display: grid;
@@ -768,10 +782,10 @@
   cursor: default;
 }
 
-/* ---- The words of a manuscript with pictures between them (the editor's blocks) ---- */
+/* ---- The words of a manuscript with pictures between them: one writing page ---- */
 .blocked {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .blocked__label {
@@ -781,23 +795,13 @@
   color: var(--muted);
 }
 
-.blocked__box {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
+.blocked__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
 }
 
-.blocked .blocked__text {
-  width: 100%;
-  min-height: 5.5rem;
-  overflow: hidden;
-  resize: none;
-  font-size: 1.1875rem;
-  line-height: 1.7;
-}
-
-/* "+ Tambah gambar di posisi kursor": a link-like button in front of a hidden file input (the browser's own file button is in
-   English and ignores the site's fonts). The input stays in the page, so the keyboard and screen readers still reach it. */
 .blocked .blocked__pick {
   position: relative;
   cursor: pointer;
@@ -817,7 +821,6 @@
   border: 0;
   opacity: 0;
   cursor: pointer;
-  font-size: 0;
 }
 
 .blocked .blocked__pick:has(input:focus-visible) {
@@ -834,47 +837,107 @@
   cursor: default;
 }
 
-/* A picture between two boxes of words: its small copy, its description, and what can be done with it. */
-.blocked__image {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-  align-items: flex-start;
-  margin: 0;
-  padding: 14px;
+/* The page: words and pictures in one flow, like a sheet in a word processor. */
+.blocked__page {
+  position: relative;
   border: 1px solid var(--rule);
+  border-radius: 4px;
   background: var(--paper);
 }
 
-.blocked__image img {
-  display: block;
-  width: min(100%, 15rem);
-  height: auto;
-  max-height: 15rem;
-  object-fit: contain;
-  border: 1px solid var(--rule);
+.blocked__page:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 
-.blocked__side {
-  display: grid;
-  gap: 10px;
-  flex: 1;
-  min-width: 14rem;
+.blocked .blocked__surface {
+  min-height: 7rem;
+  padding: 14px 16px;
+  outline: 0;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
 }
 
-.blocked__name {
-  margin: 0;
-  font-size: 0.8125rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.blocked .blocked__surface[aria-disabled='true'] {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.blocked .blocked__surface[data-empty]::before {
+  content: attr(data-placeholder);
+  position: absolute;
   color: var(--muted);
+  pointer-events: none;
 }
 
-.blocked__tools {
+.blocked .blocked__surface > div {
+  min-height: 1.7em;
+}
+
+/* A picture between two lines: centred, with its description under it and its small tools. */
+.blocked .blocked__figure {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  white-space: normal;
+  cursor: default;
+  user-select: none;
+}
+
+.blocked .blocked__figure:hover,
+.blocked .blocked__figure:focus-within {
+  border-color: var(--rule);
+}
+
+.blocked .blocked__figure img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 22rem;
+  object-fit: contain;
+}
+
+.blocked .blocked__caption {
+  width: min(100%, 28rem);
+  height: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1rem;
+  font-style: italic;
+  text-align: center;
+  user-select: text;
+}
+
+.blocked .blocked__tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 18px;
+  justify-content: center;
+  gap: 4px 18px;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The tools show when the picture is pointed at or used; on a touch screen they are always there. */
+@media (hover: hover) {
+  .blocked .blocked__figure:not(:hover):not(:focus-within) .blocked__tools {
+    visibility: hidden;
+  }
 }
 
 .blocked__lost {
@@ -938,4 +1001,157 @@
   gap: 4px;
   flex: 1;
   min-width: 14rem;
+}
+
+/* The author's name on the writer's home, and the small form to change it. */
+.writer__author {
+  margin-top: 18px;
+  color: var(--muted);
+}
+
+.writer__author strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.writer__author-form {
+  display: grid;
+  gap: 12px;
+  max-width: 28rem;
+  margin-top: 18px;
+}
+
+/* The Indonesian text shown for reference above the English one. */
+.ev__original {
+  margin: 8px 0 0;
+  padding: 4px 0 4px 14px;
+  border-left: 2px solid var(--rule);
+  font-style: italic;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+/* The two versions of a manuscript: Indonesian and English. */
+.writer__versions {
+  max-width: 24rem;
+}
+
+/* The switch for the emails about manuscripts (writer's and publisher's page). */
+.writer .emailswitch {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.writer .emailswitch label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.writer .emailswitch input[type='checkbox'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--green);
+}
+
+.writer .emailswitch small {
+  color: var(--muted);
+}
+
+/* "Add your own genre" under the genre chips. */
+.genres__add {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.genres__addrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.genres__addrow input {
+  flex: 1 1 12rem;
+  width: auto;
+  max-width: 22rem;
+  height: 2.75rem;
+  font-size: 1rem;
+}
+
+.genres__addrow .writer__link {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 1rem;
+}
+
+/* The general rule for disabled boxes must not show the hidden file buttons (cover, picture) when they cannot be used. */
+.writer .coverfield__file:disabled,
+.writer .blocked__pick input:disabled {
+  opacity: 0;
+}
+
+/* The search box above a list. */
+.writer .listsearch {
+  display: block;
+  max-width: 28rem;
+  margin-top: 18px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The accounts page (publisher). */
+.accounts__row {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.accounts__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.accounts__who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.accounts__who .writer__meta {
+  overflow-wrap: anywhere;
+}
+
+.accounts__form,
+.accounts__new .accounts__form {
+  display: grid;
+  gap: 14px;
+  max-width: 30rem;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.accounts__new {
+  margin: 18px 0;
+}
+
+/* The search box above the genre chips. */
+.genres .genres__search {
+  max-width: 22rem;
+  height: 2.75rem;
+  font-size: 1rem;
 }

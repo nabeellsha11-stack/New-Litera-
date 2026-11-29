@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { tr } from '../i18n'
 
 export interface AuthUser {
   id: string
@@ -7,6 +8,8 @@ export interface AuthUser {
   role: 'reader' | 'writer' | 'publisher'
   /** Comfy Read: no ads until this moment (an ISO date), or null. */
   comfyUntil?: string | null
+  /** Emails about manuscripts (writers and publishers): on unless the person turned them off. */
+  notifyEmail?: boolean
 }
 
 type Auth = { status: 'loading' } | { status: 'ready'; user: AuthUser | null }
@@ -53,11 +56,11 @@ export async function submitAuth(
       body: JSON.stringify(body),
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) return typeof data.message === 'string' ? data.message : 'Gagal. Coba lagi.'
+    if (!res.ok) return typeof data.message === 'string' ? data.message : tr('err.generic')
     set({ status: 'ready', user: data as AuthUser })
     return null
   } catch {
-    return 'Server tidak terjangkau. Coba lagi sebentar lagi.'
+    return tr('err.server')
   }
 }
 
@@ -70,11 +73,45 @@ export async function submitGoogle(role: 'reader' | 'writer', credential: string
       body: JSON.stringify({ role, credential }),
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) return typeof data.message === 'string' ? data.message : 'Gagal. Coba lagi.'
+    if (!res.ok) return typeof data.message === 'string' ? data.message : tr('err.generic')
     set({ status: 'ready', user: data as AuthUser })
     return null
   } catch {
-    return 'Server tidak terjangkau. Coba lagi sebentar lagi.'
+    return tr('err.server')
+  }
+}
+
+/** A writer changes the name shown as the author. Returns an error message to show, or null when it worked. */
+export async function renameWriter(name: string): Promise<string | null> {
+  try {
+    const res = await fetch('/api/auth/me', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return typeof data.message === 'string' ? data.message : tr('err.generic')
+    set({ status: 'ready', user: data as AuthUser })
+    return null
+  } catch {
+    return tr('err.server')
+  }
+}
+
+/** A writer or a publisher turns the emails about manuscripts on or off. Returns an error message to show, or null when it worked. */
+export async function setEmailNotifications(on: boolean): Promise<string | null> {
+  try {
+    const res = await fetch('/api/auth/notifications', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: on }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return typeof data.message === 'string' ? data.message : tr('err.generic')
+    set({ status: 'ready', user: data as AuthUser })
+    return null
+  } catch {
+    return tr('err.server')
   }
 }
 

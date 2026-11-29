@@ -1,5 +1,6 @@
 import { useMemo, type MouseEvent } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { useT } from '../../i18n'
 import { backFor } from '../../lib/back'
 import { navigate, usePath } from '../../lib/router'
 
@@ -9,6 +10,7 @@ import { navigate, usePath } from '../../lib/router'
  * keeps its place. `bar` is the arrow in the top bar; `end` is the link under the text.
  */
 export function BackLink({ variant }: { variant: 'bar' | 'end' }) {
+  const t = useT()
   const auth = useAuth()
   const role = auth.status === 'ready' ? auth.user?.role : undefined
   const path = usePath()
@@ -24,15 +26,15 @@ export function BackLink({ variant }: { variant: 'bar' | 'end' }) {
 
   if (variant === 'bar') {
     return (
-      <a href={back.to} className="reader__back" aria-label={`Kembali ke ${back.label}`} onClick={go}>
+      <a href={back.to} className="reader__back" aria-label={t('back.to', { to: t(back.label) })} onClick={go}>
         <span aria-hidden="true">←</span>
-        <span className="reader__back-text" aria-hidden="true"> {back.label}</span>
+        <span className="reader__back-text" aria-hidden="true"> {t(back.label)}</span>
       </a>
     )
   }
   return (
     <a href={back.to} className="link-arrow" onClick={go}>
-      Kembali ke {back.label} <span aria-hidden="true">→</span>
+      {t('back.to', { to: t(back.label) })} <span aria-hidden="true">→</span>
     </a>
   )
 }

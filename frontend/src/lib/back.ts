@@ -1,10 +1,11 @@
+import type { Key } from '../i18n'
 import { cameFrom } from './router'
 
 export interface Back {
   /** Where "back" goes. */
   to: string
-  /** The name of that page, for the link ("Halaman saya", "Favorit", ...). */
-  label: string
+  /** The name of that page, for the link: a key of i18n ("Halaman saya", "Favorit", ...). */
+  label: Key
   /** True when `to` is the page just before this one in the browser history, so the browser's own Back can be used. */
   viaHistory: boolean
 }
@@ -13,33 +14,33 @@ export interface Back {
 const TRANSIENT = [/^\/masuk/, /^\/lupa-sandi/, /^\/atur-ulang-sandi/, /^\/pembayaran\//, /^\/pembaca\/pembayaran\//, /^\/penulis\/naskah\/[^/]+\/bayar/]
 
 // Names for the pages a reader may come from. The first match wins, so the longer paths come first.
-const NAMES: [RegExp, string][] = [
-  [/^\/pembaca\/riwayat/, 'Riwayat baca'],
-  [/^\/pembaca\/favorit/, 'Favorit'],
-  [/^\/pembaca\/aktivitas/, 'Nilai dan komentar'],
-  [/^\/pembaca\/semua/, 'Semua karya'],
-  [/^\/pembaca\/rekomendasi/, 'Rekomendasi'],
-  [/^\/pembaca\/comfy-read/, 'Comfy Read'],
-  [/^\/pembaca/, 'Halaman saya'],
-  [/^\/perpustakaan/, 'Perpustakaan'],
-  [/^\/jelajah/, 'Semua karya'],
-  [/^\/rekomendasi/, 'Rekomendasi'],
-  [/^\/penulis\/naskah/, 'Naskahmu'],
-  [/^\/penulis/, 'Ruang penulis'],
-  [/^\/penerbit\/naskah/, 'Naskah masuk'],
-  [/^\/penerbit\/karya/, 'Karya'],
-  [/^\/penerbit/, 'Ruang penerbit'],
-  [/^\/baca\//, 'Karya sebelumnya'],
-  [/^\/$/, 'Beranda'],
+const NAMES: [RegExp, Key][] = [
+  [/^\/pembaca\/riwayat/, 'back.history'],
+  [/^\/pembaca\/favorit/, 'back.favorites'],
+  [/^\/pembaca\/aktivitas/, 'back.activity'],
+  [/^\/pembaca\/semua/, 'back.allWorks'],
+  [/^\/pembaca\/rekomendasi/, 'back.recs'],
+  [/^\/pembaca\/comfy-read/, 'back.comfy'],
+  [/^\/pembaca/, 'back.myPage'],
+  [/^\/perpustakaan/, 'back.library'],
+  [/^\/jelajah/, 'back.allWorks'],
+  [/^\/rekomendasi/, 'back.recs'],
+  [/^\/penulis\/naskah/, 'back.manuscript'],
+  [/^\/penulis/, 'back.writerRoom'],
+  [/^\/penerbit\/naskah/, 'back.inbox'],
+  [/^\/penerbit\/karya/, 'back.works'],
+  [/^\/penerbit/, 'back.publisherRoom'],
+  [/^\/baca\//, 'back.prevWork'],
+  [/^\/$/, 'back.home'],
 ]
 
-const nameOf = (path: string) => NAMES.find(([pattern]) => pattern.test(path.split('?')[0] ?? path))?.[1] ?? 'Halaman sebelumnya'
+const nameOf = (path: string) => NAMES.find(([pattern]) => pattern.test(path.split('?')[0] ?? path))?.[1] ?? 'back.prevPage'
 
 /** Where a visitor with this kind of account goes when they did not come from a page of this site (a direct address). */
-const FALLBACK: Record<string, { to: string; label: string }> = {
-  reader: { to: '/pembaca', label: 'Halaman saya' },
-  writer: { to: '/penulis', label: 'Ruang penulis' },
-  publisher: { to: '/penerbit/karya', label: 'Karya' },
+const FALLBACK: Record<string, { to: string; label: Key }> = {
+  reader: { to: '/pembaca', label: 'back.myPage' },
+  writer: { to: '/penulis', label: 'back.writerRoom' },
+  publisher: { to: '/penerbit/karya', label: 'back.works' },
 }
 
 /**
@@ -53,5 +54,5 @@ export function backFor(role: string | undefined, current: string): Back {
     return { to: from, label: nameOf(from), viaHistory: true }
   }
   const own = role ? FALLBACK[role] : undefined
-  return { ...(own ?? { to: '/perpustakaan', label: 'Perpustakaan' }), viaHistory: false }
+  return { ...(own ?? { to: '/perpustakaan', label: 'back.library' }), viaHistory: false }
 }

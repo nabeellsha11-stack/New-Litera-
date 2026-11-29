@@ -1,6 +1,8 @@
 // Pictures inside a manuscript's text. The text says where a picture goes with a line of its own: {{gambar:<id>}}.
 // The same marker is read by the pages (frontend/src/lib/inlineImages.ts): keep the two in step.
 
+import { msg } from './i18n';
+
 export const INLINE_IMAGE_MAX = 12;
 export const ALT_MAX = 160;
 
@@ -17,11 +19,11 @@ export function referencedImageIds(texts: string[]): Set<string> {
 export function readAlts(raw: unknown): { alts: Map<string, string> } | { message: string } {
     const alts = new Map<string, string>();
     if (raw === undefined || raw === null) return { alts };
-    if (!Array.isArray(raw) || raw.length > INLINE_IMAGE_MAX) return { message: 'Daftar gambar tidak valid.' };
+    if (!Array.isArray(raw) || raw.length > INLINE_IMAGE_MAX) return { message: msg('inlineImages.the-list-of-pictures-is') };
     for (const item of raw as Record<string, unknown>[]) {
         const id = typeof item?.id === 'string' ? item.id : '';
         const alt = typeof item?.alt === 'string' ? item.alt.trim() : '';
-        if (alt.length > ALT_MAX) return { message: `Keterangan gambar paling banyak ${ALT_MAX} huruf.` };
+        if (alt.length > ALT_MAX) return { message: msg('inlineImages.a-picture-description-can-be', { ALT_MAX }) };
         if (id) alts.set(id, alt);
     }
     return { alts };

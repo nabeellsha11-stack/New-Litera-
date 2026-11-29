@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import '../door.css'
 import { stagger } from '../hooks/useReveal'
+import { useT } from '../i18n'
 import { startEnter } from '../lib/enter'
 import { navigate } from '../lib/router'
 import { LibraryScene } from './library/LibraryScene'
@@ -12,6 +13,7 @@ import { LibraryScene } from './library/LibraryScene'
  * library page, so there is no seam (see EnterOverlay).
  */
 export function LibraryDoor() {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const wayRef = useRef<HTMLDivElement>(null)
   // The size of the window, and how small the room is drawn so that it fits the doorway's height.
@@ -61,10 +63,10 @@ export function LibraryDoor() {
     <section className="door-section" id="perpustakaan" aria-labelledby="door-title">
       <div className="door-section__text">
         <h2 id="door-title" data-reveal>
-          Pintu menuju perpustakaan
+          {t('door.title')}
         </h2>
         <p data-reveal style={stagger(1)}>
-          Semua naskah yang terbit tersimpan di rak-rak besar di baliknya. Dorong pintunya, lalu pilih bukumu.
+          {t('door.text')}
         </p>
       </div>
 
@@ -72,7 +74,7 @@ export function LibraryDoor() {
       <div data-reveal style={stagger(2)}>
       <div className={`door${open ? ' is-open' : ''}`}>
         <span className="door__stone" />
-        <span className="door__sign">Perpustakaan</span>
+        <span className="door__sign">{t('door.sign')}</span>
         <div className="door__way" ref={wayRef}>
           <div className="door__scene" style={{ width: view.w, height: view.h, transform: `translate(-50%, -50%) scale(${view.k})` }}>
             <LibraryScene />
@@ -88,12 +90,12 @@ export function LibraryDoor() {
           <i />
           <i />
         </span>
-        <button type="button" className="door__button" onClick={enter} aria-label="Masuk ke Perpustakaan Digital" />
+        <button type="button" className="door__button" onClick={enter} aria-label={t('door.buttonAria')} />
       </div>
       </div>
 
       <p className="door-section__hint" data-reveal style={stagger(3)}>
-        Klik pintunya untuk masuk
+        {t('door.hint')}
       </p>
     </section>
   )

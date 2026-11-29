@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { FORM_LABEL, type Form, type Work } from '../../data/works'
-import { useGenres } from '../../hooks/useGenres'
+import type { Form, Work } from '../../data/works'
+import { showGenre, useGenres } from '../../hooks/useGenres'
 import { usePaging } from '../../hooks/usePaging'
+import { locale, useT, type Key } from '../../i18n'
 import { toWork, type ApiCard } from '../../lib/cards'
 import { Paging } from '../Paging'
 import { SkeletonCards } from '../Skeleton'
@@ -9,11 +10,11 @@ import { WorkCard } from './WorkCard'
 
 type Sort = 'order' | 'rating' | 'reads' | 'new' | 'title'
 
-const SORTS: { value: Sort; label: string }[] = [
-  { value: 'rating', label: 'Rating tertinggi' },
-  { value: 'reads', label: 'Paling banyak dibaca' },
-  { value: 'new', label: 'Terbaru' },
-  { value: 'title', label: 'Judul A–Z' },
+const SORTS: { value: Sort; label: Key }[] = [
+  { value: 'rating', label: 'wl.sort.rating' },
+  { value: 'reads', label: 'wl.sort.reads' },
+  { value: 'new', label: 'wl.sort.new' },
+  { value: 'title', label: 'wl.sort.title' },
 ]
 
 const SORT_VALUES: Sort[] = ['order', 'rating', 'reads', 'new', 'title']
@@ -51,7 +52,8 @@ interface Props {
  * reader opens a work and comes back, after a reload, and in a shared link.
  * With `remote` the server does the searching, sorting and cutting, and the page only receives the works it shows.
  */
-export function WorkList({ works = [], remote = false, defaultSort = 'rating', empty = 'Belum ada karya.', action }: Props) {
+export function WorkList({ works = [], remote = false, defaultSort = 'rating', empty, action }: Props) {
+  const t = useT()
   const genres = useGenres()
   const start = useMemo(() => readChoices(defaultSort), [defaultSort])
   const [q, setQ] = useState(start.q)
@@ -86,7 +88,7 @@ export function WorkList({ works = [], remote = false, defaultSort = 'rating', e
       rating: (a, b) => rating(b.work) - rating(a.work) || (b.work.ratingCount ?? 0) - (a.work.ratingCount ?? 0) || b.index - a.index,
       reads: (a, b) => (b.work.reads ?? 0) - (a.work.reads ?? 0) || b.index - a.index,
       new: (a, b) => b.index - a.index,
-      title: (a, b) => a.work.title.localeCompare(b.work.title, 'id'),
+      title: (a, b) => a.work.title.localeCompare(b.work.title, locale()),
     }
     return kept.sort(by[sort]).map((item) => item.work)
   }, [remote, works, q, genre, form, sort])
@@ -130,11 +132,11 @@ export function WorkList({ works = [], remote = false, defaultSort = 'rating', e
       })
       .catch((e: unknown) => {
         if ((e as Error).name === 'AbortError') return
-        setError('Daftar belum bisa dimuat. Server sedang tidak terjangkau.')
+        setError(t('wl.loadError'))
         setLoading(false)
       })
     return () => controller.abort()
-  }, [remote, page, per, sort, sentQ, form, genre, retry, setPage])
+  }, [remote, page, per, sort, sentQ, form, genre, retry, setPage, t])
 
   // A new search, order or filter starts again from the first page.
   const choose = useCallback(
@@ -154,39 +156,39 @@ export function WorkList({ works = [], remote = false, defaultSort = 'rating', e
     <div className="wlist" id="daftar" aria-busy={loading}>
       <div className="wlist__tools">
         <label>
-          Cari judul
-          <input type="search" value={q} onChange={(e) => choose(setQ)(e.target.value)} placeholder="Ketik judul…" autoComplete="off" />
+          {t('wl.search')}
+          <input type="search" value={q} onChange={(e) => choose(setQ)(e.target.value)} placeholder={t('wl.typeTitle')} autoComplete="off" />
         </label>
         <label>
-          Urutkan
+          {t('wl.sortBy')}
           <select value={sort} onChange={(e) => choose(setSort)(e.target.value as Sort)}>
-            {defaultSort === 'order' && <option value="order">Urutan asli</option>}
+            {defaultSort === 'order' && <option value="order">{t('wl.sort.order')}</option>}
             {SORTS.map((item) => (
               <option key={item.value} value={item.value}>
-                {item.label}
+                {t(item.label)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Bentuk
+          {t('ed.form')}
           <select value={form} onChange={(e) => choose(setForm)(e.target.value as '' | Form)}>
-            <option value="">Semua</option>
-            {(Object.keys(FORM_LABEL) as Form[]).map((key) => (
+            <option value="">{t('cat.all')}</option>
+            {FORM_VALUES.map((key) => (
               <option key={key} value={key}>
-                {FORM_LABEL[key]}
+                {t(`form.${key}`)}
               </option>
             ))}
           </select>
         </label>
         {genres.length > 0 && (
           <label>
-            Genre
+            {t('gp.genre')}
             <select value={genre} onChange={(e) => choose(setGenre)(e.target.value)}>
-              <option value="">Semua</option>
+              <option value="">{t('cat.all')}</option>
               {genres.map((item) => (
                 <option key={item.slug} value={item.slug}>
-                  {item.name}
+                  {showGenre(item.name)}
                 </option>
               ))}
             </select>
@@ -198,20 +200,20 @@ export function WorkList({ works = [], remote = false, defaultSort = 'rating', e
         <p className="writer__error" role="alert">
           {error}{' '}
           <button type="button" className="writer__link" onClick={() => setRetry((n) => n + 1)}>
-            Coba lagi
+            {t('wl.retry')}
           </button>
         </p>
       )}
 
       <p className="wlist__count" role="status">
-        {remote && remoteTotal === null && !error ? 'Memuat…' : `${total} karya`}
+        {remote && remoteTotal === null && !error ? t('shell.loading') : total === 1 ? t('wl.countOne') : t('wl.count', { n: total })}
       </p>
 
       {remote && remoteTotal === null && !error ? (
         // The first page has not arrived yet: grey cards of the right shape, so the page does not jump.
         <SkeletonCards count={per} />
       ) : shown.length === 0 && !loading ? (
-        <p className="wlist__empty">{noneAtAll ? empty : 'Tidak ada karya yang cocok. Ubah pencarian atau saringannya.'}</p>
+        <p className="wlist__empty">{noneAtAll ? (empty ?? t('wl.empty')) : t('wl.noMatch')}</p>
       ) : (
         <div className="wlist__grid" style={loading ? { opacity: 0.55, transition: 'opacity 0.15s' } : undefined}>
           {shown.map((work) => (

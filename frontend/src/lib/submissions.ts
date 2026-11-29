@@ -1,4 +1,6 @@
 import { FORM_LABEL, KIND_LABEL, type Cover, type Form, type Kind } from '../data/works'
+import { locale } from '../i18n'
+import type { EnglishVersion } from './english'
 import type { InlineImage } from './inlineImages'
 import type { StoryNode } from './nodes'
 
@@ -22,6 +24,8 @@ export interface Submission {
   nodes?: StoryNode[]
   /** The pictures inside the text (the text points to them with {{gambar:id}}). Only when one manuscript is fetched. */
   images?: InlineImage[]
+  /** The English version, when the writer started one. Only when one manuscript is fetched. */
+  en?: EnglishVersion
   status: SubmissionStatus
   reviewNote: string
   updatedAt: string
@@ -50,7 +54,7 @@ export const shownStatus = (item: Pick<Submission, 'status' | 'workStatus'>): Sh
 export const SHOWN_LABEL: Record<ShownStatus, string> = { ...STATUS_LABEL, unpublished: 'Diturunkan' }
 
 export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Hypertext and Interactive Fiction use premium features (links, choices), so they cost the one fixed fee. Same as backend/lib/premium.ts. */
 export const isPremium = (form: Form) => form !== 'cyber'

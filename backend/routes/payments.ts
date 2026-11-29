@@ -8,13 +8,14 @@ import { getSettings } from '../lib/settings';
 import { Order } from '../models/Order';
 import { Submission } from '../models/Submission';
 import { User } from '../models/User';
+import { msg } from '../lib/i18n';
 
 // Paying through Midtrans: the premium fee of one manuscript (writer) and Comfy Read plans (reader).
 // The rule that matters: an order becomes "paid" ONLY when Midtrans says so, by its signed notification or by
 // the status API that this server asks. The page the payer returns to is never trusted.
 export const paymentsRouter = Router();
 
-const NOT_READY = { message: 'Pembayaran online belum diatur oleh penerbit. Coba lagi nanti.' };
+const NOT_READY = { message: msg('payments.online-payment-has-not-been') };
 const DAY = 24 * 60 * 60 * 1000;
 
 const appUrl = () => (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
@@ -80,7 +81,7 @@ async function startPayment(res: Response, order: InstanceType<typeof Order>, it
     }
     if (!url) {
         await order.deleteOne();
-        return void res.status(502).json({ message: 'Layanan pembayaran tidak menjawab. Coba lagi sebentar lagi.' });
+        return void res.status(502).json({ message: msg('payments.the-payment-service-did-not') });
     }
     order.redirectUrl = url;
     await order.save();
@@ -93,11 +94,11 @@ paymentsRouter.post('/premium/:submissionId', async (req: Request, res: Response
     if (!writer) return;
     const id = String(req.params.submissionId);
     const submission = isValidObjectId(id) ? await Submission.findOne({ _id: id, author: writer._id }) : null;
-    if (!submission) return void res.status(404).json({ message: 'Naskah tidak ditemukan.' });
-    if (submission.status === 'paid') return void res.status(409).json({ message: 'Biaya naskah ini sudah dibayar.' });
-    if (submission.status !== 'accepted') return void res.status(409).json({ message: 'Biaya baru bisa dibayar setelah naskah diterima.' });
+    if (!submission) return void res.status(404).json({ message: msg('common.manuscript-not-found') });
+    if (submission.status === 'paid') return void res.status(409).json({ message: msg('payments.the-fee-for-this-manuscript') });
+    if (submission.status !== 'accepted') return void res.status(409).json({ message: msg('payments.the-fee-can-only-be') });
     const fee = (await getSettings()).premiumFee;
-    if (!needsPayment(submission.form, fee) || !fee) return void res.status(409).json({ message: 'Naskah ini tidak perlu membayar.' });
+    if (!needsPayment(submission.form, fee) || !fee) return void res.status(409).json({ message: msg('payments.this-manuscript-does-not-need') });
     if (!midtransReady()) return void res.status(503).json(NOT_READY);
 
     // The same unpaid order is used again, so two clicks do not make two orders. A different fee makes a new one.
@@ -114,11 +115,11 @@ paymentsRouter.post('/premium/:submissionId', async (req: Request, res: Response
 paymentsRouter.post('/comfy', async (req: Request, res: Response) => {
     const user = await requireUser(req, res);
     if (!user) return;
-    if (user.role !== 'reader') return void res.status(403).json({ message: 'Comfy Read dibeli lewat akun pembaca.' });
+    if (user.role !== 'reader') return void res.status(403).json({ message: msg('payments.comfy-read-is-bought-with') });
     const months = Number(req.body?.months);
     const plan = (await getSettings()).comfyPlans.find((item) => item.months === months);
-    if (!plan) return void res.status(400).json({ message: 'Paket tidak dikenal.' });
-    if (!plan.price) return void res.status(409).json({ message: 'Harga paket ini belum ditetapkan.' });
+    if (!plan) return void res.status(400).json({ message: msg('payments.unknown-plan') });
+    if (!plan.price) return void res.status(409).json({ message: msg('payments.the-price-of-this-plan') });
     if (!midtransReady()) return void res.status(503).json(NOT_READY);
 
     const order = await Order.create({ orderId: newOrderId('comfy'), user: user._id, kind: 'comfy', months, amount: plan.price });
@@ -131,7 +132,7 @@ paymentsRouter.get('/orders/:orderId', async (req: Request, res: Response) => {
     const user = await requireUser(req, res);
     if (!user) return;
     const order = await Order.findOne({ orderId: String(req.params.orderId), user: user._id });
-    if (!order) return void res.status(404).json({ message: 'Pesanan tidak ditemukan.' });
+    if (!order) return void res.status(404).json({ message: msg('payments.order-not-found') });
     if (order.status === 'pending' && midtransReady()) {
         const outcome = await fetchStatus(order.orderId);
         if (outcome) await applyOutcome(order.orderId, outcome);
@@ -144,12 +145,12 @@ paymentsRouter.get('/orders/:orderId', async (req: Request, res: Response) => {
 // No login: the signature is the proof that it came from Midtrans.
 paymentsRouter.post('/notification', async (req: Request, res: Response) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
-    if (!signatureIsValid(body)) return void res.status(403).json({ message: 'Tanda tangan tidak valid.' });
+    if (!signatureIsValid(body)) return void res.status(403).json({ message: msg('payments.the-signature-is-not-valid') });
     const orderId = String(body.order_id);
     const order = await Order.findOne({ orderId });
-    if (!order) return void res.status(404).json({ message: 'Pesanan tidak ditemukan.' });
+    if (!order) return void res.status(404).json({ message: msg('payments.order-not-found') });
     // The amount Midtrans reports must be the amount we asked for ("100000.00" or "100000").
-    if (Math.round(Number(body.gross_amount)) !== order.amount) return void res.status(400).json({ message: 'Jumlah tidak cocok.' });
+    if (Math.round(Number(body.gross_amount)) !== order.amount) return void res.status(400).json({ message: msg('payments.the-amount-does-not-match') });
     await applyOutcome(orderId, outcomeOf(body as { transaction_status?: string; fraud_status?: string }));
     res.json({ ok: true });
 });

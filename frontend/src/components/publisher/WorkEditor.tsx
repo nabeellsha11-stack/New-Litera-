@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { useT } from '../../i18n'
 import { api } from '../../lib/api'
 import type { DraftNode, StoryNode } from '../../lib/nodes'
 import { Link } from '../../lib/router'
-import { FORM_LABEL, KIND_LABEL, LIMITS } from '../../lib/submissions'
+import { LIMITS } from '../../lib/submissions'
 import type { Cover as CoverData, Form, Kind } from '../../data/works'
 import { Cover } from '../Cover'
 import { GenrePicker } from '../GenrePicker'
@@ -32,6 +33,7 @@ const toDraftNodes = (nodes: StoryNode[] | undefined): DraftNode[] =>
  * The form and the kind stay as they are. This changes the work readers see; it does not change the writer's manuscript.
  */
 export function WorkEditor({ slug }: { slug: string }) {
+  const t = useT()
   const auth = useAuth()
   const isPublisher = auth.status === 'ready' && auth.user?.role === 'publisher'
   const [work, setWork] = useState<Work | null>(null)
@@ -48,8 +50,8 @@ export function WorkEditor({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    document.title = 'Sunting karya · NewLitera'
-  }, [])
+    document.title = t('we.docTitle')
+  }, [t])
 
   useEffect(() => {
     if (!isPublisher) return
@@ -96,7 +98,7 @@ export function WorkEditor({ slug }: { slug: string }) {
     if (!result.ok) return setError(result.message)
     setWork({ ...work, title, author })
     setDirty(false)
-    setNotice('Perubahan tersimpan. Pembaca langsung melihatnya.')
+    setNotice(t('we.saved'))
   }
 
   return (
@@ -106,47 +108,47 @@ export function WorkEditor({ slug }: { slug: string }) {
           to="/penerbit/karya"
           className="writer__link"
           onClick={(event) => {
-            if (dirty && !window.confirm('Perubahan belum disimpan. Tinggalkan halaman ini?')) event.preventDefault()
+            if (dirty && !window.confirm(t('we.leave'))) event.preventDefault()
           }}
         >
-          ← Karya
+          {t('we.back')}
         </Link>
       </p>
-      <h1>Sunting karya</h1>
+      <h1>{t('we.title')}</h1>
 
-      {loading && !error && <p role="status">Memuat karya…</p>}
+      {loading && !error && <p role="status">{t('we.loading')}</p>}
       {!loading && !work && error && <p className="writer__error" role="alert">{error}</p>}
 
       {work && (
         <form className="writer__form" onSubmit={save}>
           <div className="review__cover">
             <Cover work={work} width={340} />
-            <small>{work.cover ? 'Sampul dari penulis.' : 'Tanpa sampul.'}</small>
+            <small>{work.cover ? t('we.writerCover') : t('we.noCover')}</small>
           </div>
 
           <div className="writer__banner" role="status">
-            <strong>{work.status === 'published' ? 'Terbit' : 'Diturunkan'}</strong> · {FORM_LABEL[work.form]} · {KIND_LABEL[work.kind]}
+            <strong>{work.status === 'published' ? t('status.published') : t('status.unpublished')}</strong> · {t(`form.${work.form}`)} · {t(`kind.${work.kind}`)}
             <p>
-              Alamat karya ini tetap <code>/baca/{work.slug}</code>.{' '}
+              {t('we.address')} <code>/baca/{work.slug}</code>.{' '}
               {work.status === 'published' && (
                 <Link to={`/baca/${encodeURIComponent(work.slug)}`} className="writer__link">
-                  Baca di perpustakaan →
+                  {t('dash.readInLib')}
                 </Link>
               )}
             </p>
           </div>
 
           <label>
-            Judul
+            {t('field.title')}
             <input value={title} onChange={(e) => change(setTitle)(e.target.value)} maxLength={LIMITS.title} required />
           </label>
           <label>
-            Nama penulis
+            {t('author.label')}
             <input value={author} onChange={(e) => change(setAuthor)(e.target.value)} maxLength={60} required />
-            <small>Tampil sebagai &ldquo;oleh …&rdquo; di perpustakaan.</small>
+            <small>{t('we.authorHint')}</small>
           </label>
           <label>
-            Kutipan pembuka
+            {t('field.excerpt')}
             <textarea rows={3} value={excerpt} onChange={(e) => change(setExcerpt)(e.target.value)} maxLength={LIMITS.excerpt} required />
             <small>
               {excerpt.length} / {LIMITS.excerpt}
@@ -157,10 +159,10 @@ export function WorkEditor({ slug }: { slug: string }) {
 
           {work.form === 'cyber' ? (
             <label>
-              Naskah
+              {t('field.text')}
               <textarea className="writer__body" rows={16} value={body} onChange={(e) => change(setBody)(e.target.value)} maxLength={LIMITS.body} />
               <small>
-                Satu baris kosong memisahkan bait atau paragraf. {body.length} / {LIMITS.body}
+                {t('field.stanzaHint')} {body.length} / {LIMITS.body}
               </small>
             </label>
           ) : (
@@ -172,7 +174,7 @@ export function WorkEditor({ slug }: { slug: string }) {
 
           <div className="writer__actions">
             <button type="submit" className="btn" disabled={busy || !dirty}>
-              {busy ? 'Sebentar…' : 'Simpan perubahan'}
+              {busy ? t('common.wait') : t('we.save')}
             </button>
           </div>
         </form>

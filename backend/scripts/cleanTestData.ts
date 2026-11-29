@@ -25,7 +25,7 @@ async function clean() {
     const slugs = submissions.map((item) => item.workSlug).filter((slug): slug is string => Boolean(slug));
     const works = await Work.find({ $or: [{ slug: { $in: slugs } }, { author: /^Uji / }] }).select('slug').lean();
     const workSlugs = works.map((work) => work.slug);
-    const genres = (await Genre.find({ name: /^Uji/ }).select('slug').lean()).map((genre) => genre.slug);
+    const genres = (await Genre.find({ name: /^uji/i }).select('slug').lean()).map((genre) => genre.slug);
 
     const done: Record<string, number> = {};
     const byUserOrWork = { $or: [{ user: { $in: ids } }, { slug: { $in: workSlugs } }] };
@@ -42,7 +42,7 @@ async function clean() {
         await Work.updateMany({}, { $pull: { genres: { $in: genres } } });
         await Submission.updateMany({}, { $pull: { genres: { $in: genres } } });
     }
-    done.genres = (await Genre.deleteMany({ name: /^Uji/ })).deletedCount;
+    done.genres = (await Genre.deleteMany({ name: /^uji/i })).deletedCount;
     done.users = (await User.deleteMany({ _id: { $in: ids } })).deletedCount;
     console.log('Dihapus:', JSON.stringify(done), `| karya sebelum ${before}, sesudah ${await Work.countDocuments({})}`);
     await mongoose.disconnect();

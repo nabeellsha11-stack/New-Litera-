@@ -3,10 +3,13 @@ import { Request, Response, Router } from 'express';
 import { googleReady, verifyGoogleToken } from '../lib/google';
 import { sendMail } from '../lib/mail';
 import { hashPassword, verifyPassword } from '../lib/password';
-import { currentUser, endSession, startSession } from '../lib/session';
+import { currentUser, endSession, requireUser, requireWriter, startSession } from '../lib/session';
 import { PasswordReset } from '../models/PasswordReset';
 import { Session } from '../models/Session';
+import { Submission } from '../models/Submission';
 import { User } from '../models/User';
+import { Work } from '../models/Work';
+import { currentLang, msg } from '../lib/i18n';
 
 export const authRouter = Router();
 
@@ -17,18 +20,20 @@ type PublicRole = 'reader' | 'writer';
 type LoginRole = PublicRole | 'publisher';
 const isPublicRole = (value: unknown): value is PublicRole => value === 'reader' || value === 'writer';
 const isLoginRole = (value: unknown): value is LoginRole => isPublicRole(value) || value === 'publisher';
-const ROLE_NAME: Record<LoginRole, string> = { reader: 'pembaca', writer: 'penulis', publisher: 'penerbit' };
+const roleName = (role: LoginRole) => msg(`role.${role}`);
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // What the website may know about a user. Never the password hash.
-const publicUser = (user: { _id: unknown; name: string; email: string; role: string; comfyUntil?: Date | null }) => ({
+const publicUser = (user: { _id: unknown; name: string; email: string; role: string; comfyUntil?: Date | null; notifyEmail?: boolean | null }) => ({
     id: String(user._id),
     name: user.name,
     email: user.email,
     role: user.role,
     // Comfy Read: no ads until this moment (null when the reader has no plan).
     comfyUntil: user.comfyUntil ?? null,
+    // Emails about manuscripts (writers and publishers). On unless the person turned them off.
+    notifyEmail: user.notifyEmail !== false,
 });
 
 // Too many wrong passwords for one address and one visitor: wait. This is kept in memory, so it
@@ -62,11 +67,11 @@ authRouter.post('/register', async (req: Request, res: Response) => {
     const email = text(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-    if (!isPublicRole(role)) return void res.status(400).json({ message: 'Jenis akun tidak dikenal.' });
-    if (name.length < 2 || name.length > 60) return void res.status(400).json({ message: 'Nama harus 2 sampai 60 huruf.' });
-    if (!EMAIL.test(email) || email.length > 120) return void res.status(400).json({ message: 'Alamat email tidak valid.' });
+    if (!isPublicRole(role)) return void res.status(400).json({ message: msg('auth.unknown-kind-of-account') });
+    if (name.length < 2 || name.length > 60) return void res.status(400).json({ message: msg('common.the-name-must-be-2') });
+    if (!EMAIL.test(email) || email.length > 120) return void res.status(400).json({ message: msg('common.the-email-address-is-not') });
     if (password.length < 8 || password.length > 128) {
-        return void res.status(400).json({ message: 'Kata sandi harus 8 sampai 128 karakter.' });
+        return void res.status(400).json({ message: msg('auth.the-password-must-be-8') });
     }
 
     try {
@@ -76,7 +81,7 @@ authRouter.post('/register', async (req: Request, res: Response) => {
     } catch (error) {
         // 11000 is MongoDB's "duplicate key": the email is already used.
         if ((error as { code?: number }).code === 11000) {
-            return void res.status(409).json({ message: 'Email ini sudah terdaftar. Silakan masuk.' });
+            return void res.status(409).json({ message: msg('auth.this-email-is-already-registered') });
         }
         throw error;
     }
@@ -86,11 +91,11 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     const { role } = req.body ?? {};
     const email = text(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (!isLoginRole(role)) return void res.status(400).json({ message: 'Jenis akun tidak dikenal.' });
+    if (!isLoginRole(role)) return void res.status(400).json({ message: msg('auth.unknown-kind-of-account') });
 
     const key = keyOf(req, email);
     if (blocked(key)) {
-        return void res.status(429).json({ message: 'Terlalu banyak percobaan. Coba lagi dalam beberapa menit.' });
+        return void res.status(429).json({ message: msg('auth.too-many-tries-try-again') });
     }
 
     const user = await User.findOne({ email }).select('+passwordHash');
@@ -98,12 +103,12 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     const ok = await verifyPassword(password, user?.passwordHash ?? 'x:x');
     if (!user || !ok) {
         fail(key);
-        return void res.status(401).json({ message: 'Email atau kata sandi salah.' });
+        return void res.status(401).json({ message: msg('auth.wrong-email-or-password') });
     }
     if (user.role !== role) {
-        const own = isLoginRole(user.role) ? ROLE_NAME[user.role] : null;
+        const own = isLoginRole(user.role) ? roleName(user.role) : null;
         return void res.status(403).json({
-            message: own ? `Akun ini terdaftar sebagai ${own}. Masuk lewat halaman ${own}.` : 'Akun ini tidak bisa masuk di sini.',
+            message: own ? msg('auth.wrong-role', { role: own }) : msg('auth.cannot-here'),
         });
     }
 
@@ -132,8 +137,8 @@ function askedTooMuch(ip: string): boolean {
 
 authRouter.post('/forgot', async (req: Request, res: Response) => {
     const email = text(req.body?.email).toLowerCase();
-    if (!EMAIL.test(email)) return void res.status(400).json({ message: 'Alamat email tidak valid.' });
-    if (askedTooMuch(String(req.ip))) return void res.status(429).json({ message: 'Terlalu banyak permintaan. Coba lagi nanti.' });
+    if (!EMAIL.test(email)) return void res.status(400).json({ message: msg('common.the-email-address-is-not') });
+    if (askedTooMuch(String(req.ip))) return void res.status(429).json({ message: msg('auth.too-many-requests-try-again') });
 
     const user = await User.findOne({ email });
     if (user) {
@@ -145,21 +150,21 @@ authRouter.post('/forgot', async (req: Request, res: Response) => {
         // Not awaited: the answer comes at the same speed whether the email has an account or not.
         void sendMail({
             to: user.email,
-            subject: 'Atur ulang kata sandi NewLitera',
-            text: `Halo ${user.name},\n\nKamu meminta untuk mengatur ulang kata sandi NewLitera. Buka tautan ini untuk memilih kata sandi baru (berlaku ${RESET_MINUTES} menit, satu kali pakai):\n${link}\n\nJika bukan kamu yang meminta, abaikan pesan ini. Kata sandimu tidak berubah.`,
-            action: { label: 'Pilih kata sandi baru', url: link },
+            subject: msg('mail.reset-subject'),
+            text: msg('mail.reset-body', { name: user.name, minutes: RESET_MINUTES, link }),
+            action: { label: msg('mail.reset-button'), url: link },
         });
     }
-    res.json({ message: 'Jika email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim.' });
+    res.json({ message: msg('auth.if-that-email-has-an') });
 });
 
 authRouter.post('/reset', async (req: Request, res: Response) => {
     const token = typeof req.body?.token === 'string' ? req.body.token : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     if (password.length < 8 || password.length > 128) {
-        return void res.status(400).json({ message: 'Kata sandi harus 8 sampai 128 karakter.' });
+        return void res.status(400).json({ message: msg('auth.the-password-must-be-8') });
     }
-    const invalid = { message: 'Tautan ini tidak berlaku atau sudah dipakai. Minta tautan baru.' };
+    const invalid = { message: msg('auth.this-link-is-not-valid') };
     if (!/^[0-9a-f]{64}$/.test(token)) return void res.status(400).json(invalid);
 
     // Deleting it in the same step makes the token single-use, even if two requests arrive together.
@@ -185,20 +190,20 @@ authRouter.post('/reset', async (req: Request, res: Response) => {
 //  - nobody has this email: a new account is made.
 authRouter.post('/google', async (req: Request, res: Response) => {
     const { role } = req.body ?? {};
-    if (!isPublicRole(role)) return void res.status(400).json({ message: 'Jenis akun tidak dikenal.' });
-    if (!googleReady()) return void res.status(503).json({ message: 'Masuk dengan Google belum diatur.' });
+    if (!isPublicRole(role)) return void res.status(400).json({ message: msg('auth.unknown-kind-of-account') });
+    if (!googleReady()) return void res.status(503).json({ message: msg('auth.signing-in-with-google-has') });
 
     let profile;
     try {
         profile = await verifyGoogleToken(req.body?.credential);
     } catch {
-        return void res.status(502).json({ message: 'Google tidak bisa dihubungi sekarang. Coba lagi sebentar lagi.' });
+        return void res.status(502).json({ message: msg('auth.google-cannot-be-reached-right') });
     }
-    if (!profile) return void res.status(401).json({ message: 'Masuk dengan Google gagal. Coba lagi.' });
+    if (!profile) return void res.status(401).json({ message: msg('auth.signing-in-with-google-failed') });
 
     const wrongKind = (own: string) => {
-        const name = isLoginRole(own) ? ROLE_NAME[own] : null;
-        return { message: name ? `Akun ini terdaftar sebagai ${name}. Masuk lewat halaman ${name}.` : 'Akun ini tidak bisa masuk di sini.' };
+        const name = isLoginRole(own) ? roleName(own) : null;
+        return { message: name ? msg('auth.wrong-role', { role: name }) : msg('auth.cannot-here') };
     };
 
     let user = await User.findOne({ googleId: profile.sub });
@@ -236,8 +241,37 @@ authRouter.post('/logout', async (req: Request, res: Response) => {
     res.json({ ok: true });
 });
 
+// A writer changes the name shown as the author. The works already published under the old name get the new
+// one too (a work keeps the name as text; the manuscript's `workSlug` says which works are this writer's).
+authRouter.put('/me', async (req: Request, res: Response) => {
+    const writer = await requireWriter(req, res);
+    if (!writer) return;
+    const name = text(req.body?.name);
+    if (name.length < 2 || name.length > 60) return void res.status(400).json({ message: msg('common.the-name-must-be-2') });
+
+    const user = await User.findByIdAndUpdate(writer._id, { name }, { new: true }).lean();
+    if (!user) return void res.status(404).json({ message: msg('auth.account-not-found') });
+
+    const slugs = await Submission.distinct('workSlug', { author: user._id, workSlug: { $exists: true, $ne: null } });
+    if (slugs.length > 0) await Work.updateMany({ slug: { $in: slugs } }, { author: name });
+    res.json(publicUser(user));
+});
+
+// A writer or a publisher turns the emails about manuscripts on or off.
+authRouter.put('/notifications', async (req: Request, res: Response) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    if (user.role !== 'writer' && user.role !== 'publisher') return void res.status(403).json({ message: msg('auth.notifications-only-writers-publishers') });
+    if (typeof req.body?.email !== 'boolean') return void res.status(400).json({ message: msg('auth.notifications-not-valid') });
+    const updated = await User.findByIdAndUpdate(user._id, { notifyEmail: req.body.email }, { new: true }).lean();
+    if (!updated) return void res.status(404).json({ message: msg('auth.account-not-found') });
+    res.json(publicUser(updated));
+});
+
 // Who is logged in. `user` is null when nobody is (not an error).
 authRouter.get('/me', async (req: Request, res: Response) => {
     const user = await currentUser(req);
+    // Keep the language of the emails up to date (the page sends it with every request).
+    if (user && user.lang !== currentLang()) void User.updateOne({ _id: user._id }, { lang: currentLang() }).exec();
     res.json({ user: user ? publicUser(user) : null });
 });

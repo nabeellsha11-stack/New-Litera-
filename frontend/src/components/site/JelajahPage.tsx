@@ -1,3 +1,4 @@
+import { useT } from '../../i18n'
 import { Link } from '../../lib/router'
 import { WorkList } from '../me/WorkList'
 import { PageHead, SitePage } from './SitePage'
@@ -7,13 +8,14 @@ import { PageHead, SitePage } from './SitePage'
  * every other work is found here. No account is needed to read. A search can come in the address: /jelajah?cari=...&genre=...
  */
 export function JelajahPage() {
+  const t = useT()
   return (
-    <SitePage title="Semua karya">
-      <PageHead eyebrow="Daftar" title="Semua karya" lead="Rak perpustakaan memajang karya yang paling banyak dibaca. Semua karya lain ada di daftar ini." />
+    <SitePage title={t('back.allWorks')}>
+      <PageHead eyebrow={t('me.list')} title={t('back.allWorks')} lead={t('jel.lead')} />
       <WorkList remote />
       <p>
         <Link to="/perpustakaan" className="link-arrow">
-          Ke perpustakaan <span aria-hidden="true">→</span>
+          {t('jel.toLibrary')} <span aria-hidden="true">→</span>
         </Link>
       </p>
     </SitePage>

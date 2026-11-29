@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FORM_LABEL, KIND_LABEL, type Work } from '../../data/works'
+import type { Work } from '../../data/works'
 import { useAuth } from '../../hooks/useAuth'
 import { useSettings } from '../../hooks/useSettings'
+import { useLang, useT } from '../../i18n'
+import { excerptOf, localizeText, titleOf, type EnglishVersion } from '../../lib/english'
 import type { StoryNode } from '../../lib/nodes'
 import type { InlineImage } from '../../lib/inlineImages'
 import { thumb } from '../../lib/images'
 import { Link } from '../../lib/router'
+import { LangToggle } from '../LangToggle'
 import { ThemeToggle } from '../ThemeToggle'
 import { AdGate } from './AdGate'
 import { CoverImage } from '../CoverImage'
@@ -19,7 +22,7 @@ import { TextBlocks } from './TextBlocks'
 import '../../reader.css'
 import '../../me.css'
 
-type Loaded = Work & { body: string; nodes?: StoryNode[]; images?: InlineImage[] }
+type Loaded = Work & { body: string; nodes?: StoryNode[]; images?: InlineImage[]; en?: Partial<EnglishVersion> }
 type State = { status: 'loading' } | { status: 'ready'; work: Loaded } | { status: 'missing' } | { status: 'error' }
 
 // Text size steps, as a share of the normal size. DEFAULT_SIZE is the step that is 100%. (Six steps, up to 175%.)
@@ -61,6 +64,8 @@ function TextEnd() {
  * or saw an ad within the cooldown. Never in the middle of a text.
  */
 export function ReaderPage({ slug }: { slug: string }) {
+  const t = useT()
+  const lang = useLang()
   const [state, setState] = useState<State>({ status: 'loading' })
   const [size, setSize] = useState(readSize)
   const [paged, setPaged] = useState(readPaged)
@@ -122,7 +127,7 @@ export function ReaderPage({ slug }: { slug: string }) {
     if (textOpen) void fetch(`/api/works/${encodeURIComponent(slug)}/read`, { method: 'POST' }).catch(() => undefined)
   }, [textOpen, slug])
 
-  const title = state.status === 'ready' ? state.work.title : 'Membaca'
+  const title = state.status === 'ready' ? titleOf(state.work, lang) : t('reader.titleDefault')
   useEffect(() => {
     document.title = `${title} · NewLitera`
   }, [title])
@@ -183,23 +188,24 @@ export function ReaderPage({ slug }: { slug: string }) {
         <div className="reader__tools">
           {canPage && (
             <button type="button" className="reader__mode" onClick={toggleMode} aria-pressed={paged}>
-              Halaman
+              {t('reader.pages')}
             </button>
           )}
           {memory.canFavorite && (
-            <button type="button" className="icon-link reader__size" onClick={() => void memory.toggle()} aria-pressed={memory.favorite} aria-label={memory.favorite ? 'Hapus dari favorit' : 'Tambah ke favorit'}>
+            <button type="button" className="icon-link reader__size" onClick={() => void memory.toggle()} aria-pressed={memory.favorite} aria-label={memory.favorite ? t('reader.favRemove') : t('reader.favAdd')}>
               {memory.favorite ? '♥' : '♡'}
             </button>
           )}
           <span className="reader__sizelive" role="status">
-            Ukuran huruf {Math.round(SIZES[size]! * 100)} persen
+            {t('reader.sizeLive', { n: Math.round(SIZES[size]! * 100) })}
           </span>
-          <button type="button" className="icon-link reader__size" onClick={() => changeSize(-1)} disabled={size === 0} aria-label="Perkecil huruf" title={`Perkecil huruf (sekarang ${Math.round(SIZES[size]! * 100)}%)`}>
+          <button type="button" className="icon-link reader__size" onClick={() => changeSize(-1)} disabled={size === 0} aria-label={t('reader.smaller')} title={t('reader.smallerTitle', { n: Math.round(SIZES[size]! * 100) })}>
             A<small>−</small>
           </button>
-          <button type="button" className="icon-link reader__size" onClick={() => changeSize(1)} disabled={size === SIZES.length - 1} aria-label="Perbesar huruf" title={`Perbesar huruf (sekarang ${Math.round(SIZES[size]! * 100)}%)`}>
+          <button type="button" className="icon-link reader__size" onClick={() => changeSize(1)} disabled={size === SIZES.length - 1} aria-label={t('reader.larger')} title={t('reader.largerTitle', { n: Math.round(SIZES[size]! * 100) })}>
             A<small>+</small>
           </button>
+          <LangToggle />
           <ThemeToggle />
         </div>
         <div className="reader__progress" ref={bar} aria-hidden="true">
@@ -208,29 +214,29 @@ export function ReaderPage({ slug }: { slug: string }) {
       </header>
 
       <main className="reader__main">
-        {state.status === 'loading' && <p className="reader__note" role="status">Membuka naskah…</p>}
+        {state.status === 'loading' && <p className="reader__note" role="status">{t('reader.opening')}</p>}
 
         {state.status === 'missing' && (
           <div className="reader__note">
-            <h1>Naskah tidak ditemukan</h1>
-            <p>Mungkin karya ini belum terbit, atau tautannya salah.</p>
+            <h1>{t('reader.missingTitle')}</h1>
+            <p>{t('reader.missingText')}</p>
             <Link to="/perpustakaan" className="link-arrow">
-              Kembali ke perpustakaan <span aria-hidden="true">→</span>
+              {t('reader.toLibrary')} <span aria-hidden="true">→</span>
             </Link>
           </div>
         )}
 
         {state.status === 'error' && (
           <div className="reader__note">
-            <h1>Naskah belum bisa dimuat</h1>
-            <p>Server sedang tidak terjangkau. Coba lagi sebentar lagi.</p>
+            <h1>{t('reader.errorTitle')}</h1>
+            <p>{t('reader.errorText')}</p>
             <button type="button" className="btn" onClick={() => window.location.reload()}>
-              Muat ulang
+              {t('reader.reload')}
             </button>
           </div>
         )}
 
-        {state.status === 'ready' && gate === 'unknown' && <p className="reader__note" role="status">Membuka naskah…</p>}
+        {state.status === 'ready' && gate === 'unknown' && <p className="reader__note" role="status">{t('reader.opening')}</p>}
         {state.status === 'ready' && gate === 'show' && settings.status === 'ready' && <AdGate ad={settings.settings.ads} onContinue={() => setGate('done')} />}
         {state.status === 'ready' && (gate === 'skip' || gate === 'done') && <Text work={state.work} paged={pagedNow} size={size} onProgress={showProgress} />}
         {textOpen && !pagedNow && <Engagement slug={slug} />}
@@ -247,16 +253,20 @@ interface TextProps {
 }
 
 function Text({ work, paged, size, onProgress }: TextProps) {
+  const t = useT()
+  const lang = useLang()
+  // The English version when English is chosen and the writer made one; anything missing stays Indonesian.
+  const text = localizeText(work, lang)
   const isPoem = work.kind === 'puisi' || work.kind === 'hyperpoetry'
   const intro = (
     <>
       <p className="reader__kind">
-        {FORM_LABEL[work.form]} · {KIND_LABEL[work.kind]}
+        {t(`form.${work.form}`)} · {t(`kind.${work.kind}`)}
       </p>
-      <h1>{work.title}</h1>
-      <p className="reader__author">oleh {work.author}</p>
+      <h1>{titleOf(work, lang)}</h1>
+      <p className="reader__author">{t('reader.by', { name: work.author })}</p>
       <hr className="reader__rule" />
-      {work.cover?.url && <CoverImage className="reader__cover" src={thumb(work.cover.url, 480)} alt={`Sampul ${work.title}`} width={160} height={240} />}
+      {work.cover?.url && <CoverImage className="reader__cover" src={thumb(work.cover.url, 480)} alt={t('cover.alt', { title: work.title })} width={160} height={240} />}
     </>
   )
 
@@ -264,14 +274,14 @@ function Text({ work, paged, size, onProgress }: TextProps) {
     work.form === 'cyber' ? (
       <div className={`reader__text ${isPoem ? 'reader__text--poem' : 'reader__text--prose'}`}>
         {/* A blank line separates stanzas (poems) or paragraphs (stories); a picture stands on a line of its own. */}
-        <TextBlocks text={work.body} images={work.images} paragraph={(part, i) => <p key={i}>{part}</p>} />
+        <TextBlocks text={text.body} images={work.images} paragraph={(part, i) => <p key={i}>{part}</p>} />
       </div>
-    ) : work.nodes && work.nodes.length > 0 ? (
-      <NodeReader slug={work.id} nodes={work.nodes} images={work.images} mode={work.form === 'interactive' ? 'choice' : 'hyper'} poem={isPoem} />
+    ) : text.nodes && text.nodes.length > 0 ? (
+      <NodeReader slug={work.id} nodes={text.nodes} images={work.images} mode={work.form === 'interactive' ? 'choice' : 'hyper'} poem={isPoem} />
     ) : (
       <div className="reader__note">
-        <p>Naskah lengkap karya ini belum tersedia. Sampai saat itu, inilah pembukanya:</p>
-        <p className="reader__excerpt">{work.excerpt}</p>
+        <p>{t('reader.noFull')}</p>
+        <p className="reader__excerpt">{excerptOf(work, lang)}</p>
       </div>
     )
 

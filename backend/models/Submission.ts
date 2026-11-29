@@ -1,5 +1,5 @@
 import { InferSchemaType, model, Schema } from 'mongoose';
-import { FORMS, KINDS } from './Work';
+import { englishSchema, FORMS, KINDS } from './Work';
 
 // Where a manuscript is on its way to being published:
 // draft (the writer is still writing) -> submitted (sent to the publisher) -> in_review ->
@@ -52,6 +52,8 @@ const submissionSchema = new Schema(
         body: { type: String, default: '' },
         // The parts of a Hypertext or Interactive Fiction manuscript.
         nodes: { type: [draftNodeSchema], default: [] },
+        // The English version (optional). If the writer starts it, it must be complete before the manuscript is sent (lib/english.ts).
+        en: { type: englishSchema },
         status: { type: String, enum: SUBMISSION_STATUSES, default: 'draft' },
         // The publisher's answer, shown to the writer.
         reviewNote: { type: String, default: '' },

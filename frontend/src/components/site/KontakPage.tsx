@@ -1,19 +1,16 @@
 import { useState, type FormEvent } from 'react'
+import { useT } from '../../i18n'
 import { api } from '../../lib/api'
 import { PageHead, SitePage } from './SitePage'
 
-const TOPICS = [
-  { value: 'umum', label: 'Umum' },
-  { value: 'pembaca', label: 'Sebagai pembaca' },
-  { value: 'penulis', label: 'Sebagai penulis' },
-  { value: 'teknis', label: 'Masalah teknis' },
-]
+const TOPICS = ['umum', 'pembaca', 'penulis', 'teknis'] as const
 
 /**
  * Kontak: a form whose messages are kept in the database; the publisher reads them in the inbox (/penerbit/pesan).
  * TODO(kanzul): add a contact email and the social links when they exist.
  */
 export function KontakPage() {
+  const t = useT()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [topic, setTopic] = useState('umum')
@@ -34,37 +31,36 @@ export function KontakPage() {
   }
 
   return (
-    <SitePage title="Kontak">
-      <PageHead eyebrow="Kontak" title="Hubungi kami" lead="Ada pertanyaan, saran, atau masalah? Tulis di sini. Pesanmu dibaca oleh penerbit NewLitera." />
-
+    <SitePage title={t('nav.contact')}>
+      <PageHead eyebrow={t('nav.contact')} title={t('ab.contactUs')} lead={t('ct.lead')} />
       {done ? (
         <div className="form__done" role="status">
-          <h2>Terima kasih</h2>
-          <p>Pesanmu sudah terkirim.</p>
+          <h2>{t('ct.thanks')}</h2>
+          <p>{t('ct.sent')}</p>
         </div>
       ) : (
         <form className="form" onSubmit={send} noValidate>
           <label>
-            Nama
+            {t('auth.name')}
             <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} required />
           </label>
           <label>
-            Email
+            {t('common.email')}
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" required />
-            <small>Untuk membalas pesanmu.</small>
+            <small>{t('ct.emailHint')}</small>
           </label>
           <label>
-            Topik
+            {t('ct.topic')}
             <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-              {TOPICS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
+              {TOPICS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`topic.${value}`)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Pesan
+            {t('ct.message')}
             <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} required />
             <small>{text.length} / 2000</small>
           </label>
@@ -75,7 +71,7 @@ export function KontakPage() {
           )}
           <div>
             <button type="submit" className="btn" disabled={busy}>
-              {busy ? 'Sebentar…' : 'Kirim pesan'}
+              {busy ? t('common.wait') : t('ct.send')}
             </button>
           </div>
         </form>
