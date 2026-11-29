@@ -18,7 +18,7 @@ export const paymentsRouter = Router();
 const NOT_READY = { message: msg('payments.online-payment-has-not-been') };
 const DAY = 24 * 60 * 60 * 1000;
 
-const appUrl = () => (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+const appUrl = () => (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
 const newOrderId = (kind: 'premium' | 'comfy') => `NL${kind === 'premium' ? 'P' : 'C'}-${randomBytes(8).toString('hex')}`;
 
 /** What the page may know about an order. */

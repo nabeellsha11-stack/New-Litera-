@@ -145,7 +145,7 @@ authRouter.post('/forgot', async (req: Request, res: Response) => {
         const token = randomBytes(32).toString('hex');
         await PasswordReset.deleteMany({ user: user._id });
         await PasswordReset.create({ tokenHash: tokenHash(token), user: user._id, expiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000) });
-        const base = (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+        const base = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
         const link = `${base}/atur-ulang-sandi?token=${token}`;
         // Not awaited: the answer comes at the same speed whether the email has an account or not.
         void sendMail({

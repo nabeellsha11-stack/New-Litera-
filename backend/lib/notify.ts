@@ -16,7 +16,7 @@ import { getSettings } from './settings';
 
 type Recipient = { email: string; name: string; lang?: string | null; notifyEmail?: boolean | null };
 
-const appUrl = () => (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+const appUrl = () => (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
 const langOf = (user: Recipient): Lang => (user.lang === 'en' ? 'en' : 'id');
 const rupiah = (amount: number) => `Rp${amount.toLocaleString('id-ID')}`;
 
