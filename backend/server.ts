@@ -20,11 +20,27 @@ import { langMiddleware, msg } from './lib/i18n';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Izinkan akses & cookie dari domain frontend Vercel Anda
-app.use(cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-    credentials: true
-}));
+// 1. Perketat CORS agar hanya menerima dari FRONTEND_URL resmi & rewrite server-to-server Vercel
+const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+    // Lewati CORS untuk webhook pembayaran, root status, dan health check
+    if (req.path === '/api/payments/webhook' || req.path === '/' || req.path === '/health') {
+        return next();
+    }
+
+    cors({
+        origin: (origin, callback) => {
+            // Izinkan domain frontend resmi, atau request tanpa Origin (Vercel rewrites / server-to-server)
+            if (!origin || origin === allowedOrigin) {
+                callback(null, true);
+            } else {
+                callback(new Error('Diblokir oleh kebijakan CORS'));
+            }
+        },
+        credentials: true
+    })(req, res, next);
+});
 
 // Pastikan database terhubung setiap kali serverless function dipanggil
 app.use(async (_req: Request, _res: Response, next: NextFunction) => {
@@ -39,10 +55,7 @@ app.use(async (_req: Request, _res: Response, next: NextFunction) => {
 // From here on, every answer uses the language of the request (the `lang` cookie): see lib/i18n.ts.
 app.use(langMiddleware);
 
-app.use('/api/submissions', express.json({ limit: '400kb' }), submissionsRouter);
-app.use('/api/catalog', express.json({ limit: '400kb' }), catalogRouter);
-app.use(express.json({ limit: '100kb' }));
-
+// Endpoint publik untuk cek status server (tidak perlu API Key)
 app.get('/', (req: Request, res: Response) => {
     res.json({ message: msg('server.the-new-litera-backend-server') });
 });
@@ -51,6 +64,30 @@ app.get('/health', (req: Request, res: Response) => {
     const connected = mongoose.connection.readyState === 1;
     res.status(connected ? 200 : 503).json({ database: connected ? 'connected' : 'disconnected' });
 });
+
+// 2. Middleware API Key untuk semua route /api
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    // Lewati pengecekan untuk preflight request (OPTIONS) dari browser
+    if (req.method === 'OPTIONS') return next();
+
+    // Lewati pengecekan API Key untuk endpoint webhook pembayaran
+    if (req.path === '/payments/webhook') return next();
+
+    const apiKey = req.headers['x-api-key'];
+    const validApiKey = process.env.API_SECRET_KEY;
+
+    // Jika API_SECRET_KEY diatur di Vercel, wajibkan header x-api-key yang cocok
+    if (validApiKey && apiKey !== validApiKey) {
+        return res.status(403).json({ message: 'Akses ditolak: Kredensial aplikasi tidak valid.' });
+    }
+
+    next();
+});
+
+// Semua route di bawah ini otomatis terlindungi oleh middleware di atas
+app.use('/api/submissions', express.json({ limit: '400kb' }), submissionsRouter);
+app.use('/api/catalog', express.json({ limit: '400kb' }), catalogRouter);
+app.use(express.json({ limit: '100kb' }));
 
 app.use('/api/works', worksRouter);
 app.use('/api/works', engageRouter);
