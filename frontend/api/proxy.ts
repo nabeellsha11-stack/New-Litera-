@@ -16,12 +16,20 @@ export default async function handler(req: any, res: any) {
   if (req.headers['cookie']) headers['cookie'] = req.headers['cookie']
   if (req.headers['authorization']) headers['authorization'] = req.headers['authorization']
 
-  const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && req.body !== undefined
-  const body = hasBody
-    ? typeof req.body === 'string'
-      ? req.body
-      : JSON.stringify(req.body)
-    : undefined
+  // A cover or a picture is sent as raw bytes (Content-Type image/webp, image/jpeg or image/png). Vercel only
+  // parses JSON, text and forms into req.body; for a picture req.body is undefined (or a Buffer), so the bytes
+  // are read from the request itself and passed on unchanged. JSON.stringify would break them.
+  let body: string | Uint8Array<ArrayBuffer> | undefined
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    if (typeof req.body === 'string') body = req.body
+    else if (Buffer.isBuffer(req.body)) body = new Uint8Array(req.body)
+    else if (req.body !== undefined) body = JSON.stringify(req.body)
+    else {
+      const chunks: Buffer[] = []
+      for await (const chunk of req) chunks.push(Buffer.from(chunk))
+      if (chunks.length > 0) body = new Uint8Array(Buffer.concat(chunks))
+    }
+  }
 
   try {
     const response = await fetch(targetUrl, {

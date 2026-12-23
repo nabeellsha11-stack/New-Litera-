@@ -1,6 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { useT } from '../../i18n'
 import { thumb } from '../../lib/images'
 import { splitBlocks, type InlineImage } from '../../lib/inlineImages'
+
+/** The name of a chapter as the reader sees it: "Bab 2 · Hujan", or "Bab 2" when it has no title. */
+export function chapterName(t: ReturnType<typeof useT>, number: number, title: string): string {
+  return title ? t('chap.named', { n: number, title }) : t('chap.number', { n: number })
+}
 
 /** A picture inside the text, with its description under it. */
 export function InlineFigure({ image }: { image: InlineImage }) {
@@ -30,11 +36,24 @@ interface Props {
  * (it was removed) shows nothing.
  */
 export function TextBlocks({ text, images, paragraph }: Props) {
+  const t = useT()
   const byId = new Map((images ?? []).map((image) => [image.id, image]))
+  let chapter = 0
   return (
     <>
       {splitBlocks(text).map((block, i) => {
         if (block.kind === 'text') return paragraph(block.text, i)
+        // A chapter of Cyber Literature starts with its title (or "Bab 2" when it has none); a new page is a quiet rule. In page
+        // mode both start a new screen page (reader.css).
+        if (block.kind === 'chapter') {
+          chapter += 1
+          return (
+            <h2 key={i} className="reader__chapter">
+              {chapterName(t, chapter, block.title)}
+            </h2>
+          )
+        }
+        if (block.kind === 'page') return <hr key={i} className="reader__pagebreak" />
         const image = byId.get(block.id)
         return image ? <InlineFigure key={i} image={image} /> : null
       })}

@@ -1155,3 +1155,76 @@
   height: 2.75rem;
   font-size: 1rem;
 }
+
+/* A picture can be dragged to another spot in the words. While it is dragged, a thin green line shows where it will land. */
+.blocked .blocked__figure img.blocked__grab {
+  cursor: grab;
+  touch-action: auto;
+}
+
+.blocked__page--dragging,
+.blocked__page--dragging .blocked__figure img.blocked__grab {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.blocked .blocked__figure img[data-dragged] {
+  opacity: 0.55;
+}
+
+.blocked__drop {
+  position: absolute;
+  z-index: 2;
+  border-radius: 1px;
+  background: var(--green);
+  pointer-events: none;
+}
+
+/* Cyber Literature cut into chapters and pages (ChapterPages.tsx): each chapter is a box, each page its own writing page. */
+.chapters {
+  display: grid;
+  gap: 14px;
+}
+
+.chapters__chapter {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.chapters__chapter > legend {
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--green);
+}
+
+.chapters__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chapters__page {
+  display: grid;
+  gap: 6px;
+}
+
+.chapters__tools,
+.chapters__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}

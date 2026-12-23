@@ -559,3 +559,138 @@
 :root[data-theme='dark'] .reader {
   --wood: #cdb68c;
 }
+
+/* ---- Chapters and pages of Cyber Literature (ChapteredText.tsx, TextBlocks.tsx) ---- */
+
+.reader__chapter {
+  margin: 0 0 28px;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--green);
+  text-wrap: balance;
+}
+
+/* Inside a whole text (the publisher's review, page mode) a chapter title needs room above it. */
+.reader__text .reader__chapter {
+  margin-top: 2.2em;
+}
+
+.reader__text .reader__chapter:first-child {
+  margin-top: 0;
+}
+
+/* On the later pages of a chapter, its name stays small at the top, like a running head in a book. */
+.reader__running {
+  margin: 0 0 20px;
+  font-size: var(--step-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.reader__pagetop:focus {
+  outline: none;
+}
+
+/* A later page of a chapter does not start with a large first letter. */
+.reader__text--cont.reader__text--prose:not(.story__node) p:first-child::first-letter {
+  float: none;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+/* A page break in a text shown whole: a short centred rule. */
+.reader__pagebreak {
+  width: 4rem;
+  margin: 2.4em auto;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+/* Page mode: a chapter and a page of the writer each start a new screen page. */
+.pager__flow .reader__chapter,
+.pager__flow .reader__pagebreak {
+  break-before: column;
+}
+
+.pager__flow .reader__pagebreak {
+  height: 0;
+  margin: 0;
+  border: 0;
+}
+
+.reader__pages {
+  margin-top: clamp(32px, 5vw, 56px);
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.reader__toc {
+  margin: 0 0 32px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.reader__toc summary {
+  cursor: pointer;
+  font-size: var(--step-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.reader__toc ol {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding-left: 1.4em;
+}
+
+.reader__toc li span {
+  margin-left: 10px;
+  font-size: var(--step-small);
+  color: var(--muted);
+}
+
+.reader__toclink {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.reader__toclink:hover,
+.reader__toclink[aria-current] {
+  border-bottom-color: var(--ink);
+}
+
+/* Narrow screens: the page count on its own line, the two buttons under it at the two sides. */
+@media (max-width: 520px) {
+  .reader__pages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .reader__pages .pager__count {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
+  }
+
+  .reader__pages .story__step:last-child {
+    justify-self: end;
+  }
+
+  .reader__pages .story__step:first-child {
+    justify-self: start;
+  }
+}

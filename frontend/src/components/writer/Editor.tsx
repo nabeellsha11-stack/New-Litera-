@@ -16,7 +16,8 @@ import { EnglishFields } from './EnglishFields'
 import { CoverField } from './CoverField'
 import { NodeReader } from '../reader/NodeReader'
 import { NodeEditor } from './NodeEditor'
-import { TextWithImages, type ImageApi } from './TextWithImages'
+import type { ImageApi } from './TextWithImages'
+import { ChapterPages } from './ChapterPages'
 import { WriterShell } from './WriterShell'
 import '../../reader.css'
 
@@ -347,10 +348,10 @@ export function Editor({ id }: { id: string | null }) {
 
           <GenrePicker value={genres} onChange={change(setGenres)} disabled={locked} />
 
-          <CoverField id={saved?._id ?? null} cover={saved?.cover} onChange={(next) => setSaved((current) => (current ? { ...current, cover: next } : current))} disabled={locked} maxKb={settings.status === 'ready' ? settings.settings.coverMaxKb : 700} />
+          <CoverField id={saved?._id ?? null} ensureSaved={ensureSaved} cover={saved?.cover} onChange={(next) => setSaved((current) => (current ? { ...current, cover: next } : current))} disabled={locked} maxKb={settings.status === 'ready' ? settings.settings.coverMaxKb : 700} />
 
           {form === 'cyber' ? (
-            <TextWithImages
+            <ChapterPages
               label={t('field.text')}
               value={body}
               onChange={change(setBody)}

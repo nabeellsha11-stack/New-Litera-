@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../../i18n'
 import { thumb } from '../../lib/images'
@@ -185,6 +185,25 @@ function insertMarker(value: string, at: number, id: string): string {
   return value.slice(0, lineStart) + parts.join('\n') + value.slice(lineEnd)
 }
 
+/**
+ * The text with a picture moved to `at` (a position in the text as it is now): its line is taken out, then put back at `at`
+ * like a new picture (cutting the words of that line in two). The words themselves never change. Answers the text unchanged when
+ * the picture is not in this text.
+ */
+function placeImageAt(value: string, id: string, at: number): string {
+  const mark = markFor(id)
+  const lines = value.split('\n')
+  const k = lines.findIndex((line) => line.trim() === mark)
+  if (k < 0) return value
+  const start = k === 0 ? 0 : lines.slice(0, k).join('\n').length + 1
+  const length = lines[k]!.length
+  // The line goes with one line break: the one after it, or the one before it when it is the last line.
+  const [from, to] = k < lines.length - 1 ? [start, start + length + 1] : [Math.max(0, start - 1), start + length]
+  const rest = value.slice(0, from) + value.slice(to)
+  const where = at >= to ? at - (to - from) : at > from ? from : at
+  return insertMarker(rest, where, id)
+}
+
 interface Snapshot {
   value: string
   caret: number
@@ -231,6 +250,11 @@ function Surface({ label, value, onChange, onSelect, maxLength, rows = 5, imageA
   const [slots, setSlots] = useState<{ el: HTMLElement; id: string }[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // While a picture is dragged over the page: where it would land (a thin line, in px inside .blocked__page).
+  const [dropMark, setDropMark] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  // The picture being dragged with the mouse or a pen (not with a finger: on a touch screen a finger scrolls the page).
+  const drag = useRef<{ id: string; x: number; y: number; moving: boolean } | null>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
 
   const syncSlots = useCallback(() => {
     const found = [...(root.current?.querySelectorAll<HTMLElement>('figure[data-img]') ?? [])].map((el) => ({ el, id: el.dataset.img! }))
@@ -397,22 +421,42 @@ function Surface({ label, value, onChange, onSelect, maxLength, rows = 5, imageA
     document.execCommand('insertText', false, text)
   }
 
-  /** Where a point of the screen is in the text (for a picture dropped there), or undefined when it is not on the words. */
-  const offsetAtPoint = (x: number, y: number): number | undefined => {
-    const page = root.current
-    if (!page) return undefined
-    let node: Node | null = null
-    let offset = 0
+  /** The caret position under a point of the screen, if there is one. */
+  const caretAtPoint = (x: number, y: number): { node: Node; offset: number } | null => {
     if (document.caretRangeFromPoint) {
       const range = document.caretRangeFromPoint(x, y)
-      if (range) [node, offset] = [range.startContainer, range.startOffset]
-    } else {
-      const found = (document as unknown as { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null }).caretPositionFromPoint?.(x, y)
-      if (found) [node, offset] = [found.offsetNode, found.offset]
+      return range ? { node: range.startContainer, offset: range.startOffset } : null
     }
-    if (!node || !page.contains(node)) return undefined
-    if ((node instanceof Element ? node : node.parentElement)?.closest('figure')) return undefined
-    return offsetOf(page, node, offset)
+    const found = (document as unknown as { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null }).caretPositionFromPoint?.(x, y)
+    return found ? { node: found.offsetNode, offset: found.offset } : null
+  }
+
+  /**
+   * Where a point of the screen is in the text (for a picture dropped there), and where to draw the drop line. Over a picture, the
+   * spot is just above or just below it (whichever half is nearer). Undefined when the point is not on the page.
+   */
+  const spotAtPoint = (x: number, y: number): { at: number; mark: { x: number; y: number; w: number; h: number } } | undefined => {
+    const page = root.current
+    const box = page?.parentElement?.getBoundingClientRect()
+    if (!page || !box) return undefined
+    const hit = document.elementFromPoint(x, y)
+    const figure = hit?.closest('figure')
+    if (figure && figure.parentElement === page) {
+      const rect = figure.getBoundingClientRect()
+      const below = y > rect.top + rect.height / 2
+      const index = [...page.childNodes].indexOf(figure)
+      const at = offsetOf(page, page, index + (below ? 1 : 0))
+      return { at, mark: { x: rect.left - box.left, y: (below ? rect.bottom : rect.top) - box.top - 1, w: rect.width, h: 2 } }
+    }
+    const spot = caretAtPoint(x, y)
+    if (!spot || !page.contains(spot.node)) return undefined
+    if ((spot.node instanceof Element ? spot.node : spot.node.parentElement)?.closest('figure')) return undefined
+    const range = document.createRange()
+    range.setStart(spot.node, spot.offset)
+    range.collapse(true)
+    const rect = range.getClientRects()[0] ?? (spot.node instanceof Element ? spot.node : spot.node.parentElement)?.getBoundingClientRect()
+    const mark = rect ? { x: rect.left - box.left, y: rect.top - box.top, w: 2, h: Math.max(rect.height, 20) } : { x: 0, y: 0, w: 0, h: 0 }
+    return { at: offsetOf(page, spot.node, spot.offset), mark }
   }
 
   // A picture file dropped on the page goes where it was dropped. Anything else dropped is ignored.
@@ -420,7 +464,64 @@ function Surface({ label, value, onChange, onSelect, maxLength, rows = 5, imageA
     event.preventDefault()
     if (disabled) return
     const picture = [...event.dataTransfer.files].find((file) => file.type.startsWith('image/'))
-    if (picture) void addPicture(picture, offsetAtPoint(event.clientX, event.clientY))
+    if (picture) void addPicture(picture, spotAtPoint(event.clientX, event.clientY)?.at)
+  }
+
+  // A picture is moved by pressing it, dragging it to another spot in the words and letting go. Pointer events are used (not the
+  // browser's drag and drop, which a contenteditable page would try to handle itself): the picture holds the pointer while it
+  // moves, a green line shows where it will land, and Escape or leaving the window puts everything back.
+  const pictureDrag = (id: string) => ({
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (disabled || busy || event.pointerType === 'touch' || event.button !== 0) return
+      event.preventDefault()
+      event.currentTarget.setPointerCapture(event.pointerId)
+      drag.current = { id, x: event.clientX, y: event.clientY, moving: false }
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      const now = drag.current
+      if (!now) return
+      if (!now.moving && Math.hypot(event.clientX - now.x, event.clientY - now.y) < 6) return
+      if (!now.moving) setDragging(now.id)
+      now.moving = true
+      setDropMark(spotAtPoint(event.clientX, event.clientY)?.mark ?? null)
+    },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => {
+      const now = drag.current
+      endDrag()
+      if (!now?.moving) return
+      const spot = spotAtPoint(event.clientX, event.clientY)
+      if (spot) moveTo(now.id, spot.at)
+    },
+    onPointerCancel: () => endDrag(),
+    onLostPointerCapture: () => endDrag(),
+  })
+
+  const endDrag = () => {
+    drag.current = null
+    setDragging(null)
+    setDropMark(null)
+  }
+
+  useEffect(() => {
+    if (dragging === null) return
+    const cancel = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') endDrag()
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [dragging])
+
+  /** Moves a picture of this text to a position in the text. */
+  const moveTo = (id: string, at: number) => {
+    const next = placeImageAt(current.current, id, at)
+    if (next !== current.current) apply(next, { after: id })
+  }
+
+  /** Moves a picture to where the writer last put the caret in the words. */
+  const moveToCaret = (id: string) => {
+    if (caret.current === null) return setError(t('twi.noCaret'))
+    setError('')
+    moveTo(id, caret.current)
   }
 
   const room = value.length + 30 <= maxLength
@@ -478,7 +579,7 @@ function Surface({ label, value, onChange, onSelect, maxLength, rows = 5, imageA
           </label>
         </div>
       )}
-      <div className="blocked__page">
+      <div className={`blocked__page${dragging !== null ? ' blocked__page--dragging' : ''}`}>
         <div
           ref={root}
           className="blocked__surface"
@@ -501,6 +602,7 @@ function Surface({ label, value, onChange, onSelect, maxLength, rows = 5, imageA
           onDragOver={(event) => event.preventDefault()}
           onDrop={onDrop}
         />
+        {dropMark && <span className="blocked__drop" aria-hidden="true" style={{ left: dropMark.x, top: dropMark.y, width: dropMark.w, height: dropMark.h }} />}
       </div>
       {slots.map(({ el, id }) =>
         createPortal(
@@ -528,6 +630,9 @@ function Surface({ label, value, onChange, onSelect, maxLength, rows = 5, imageA
                 canDown={moveImage(value, id, 1) !== value}
                 onAlt={(alt) => imageApi.setAlt(id, alt)}
                 onMove={(direction) => apply(moveImage(current.current, id, direction), { after: id })}
+                onMoveToCaret={() => moveToCaret(id)}
+                drag={pictureDrag(id)}
+                dragged={dragging === id}
                 onRemove={() => void removePicture(found.image)}
               />
             )
@@ -564,6 +669,9 @@ function PictureBlock({
   canDown,
   onAlt,
   onMove,
+  onMoveToCaret,
+  drag,
+  dragged,
   onRemove,
 }: {
   image: InlineImage
@@ -574,13 +682,29 @@ function PictureBlock({
   canDown: boolean
   onAlt: (alt: string) => void
   onMove: (direction: -1 | 1) => void
+  onMoveToCaret: () => void
+  /** Pointer handlers that let the writer drag the picture to another spot (see pictureDrag). */
+  drag: Partial<Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onLostPointerCapture', (event: PointerEvent<HTMLElement>) => void>>
+  /** Is this picture being dragged now? */
+  dragged: boolean
   onRemove: () => void
 }) {
   const t = useT()
   const [confirming, setConfirming] = useState(false)
   return (
     <>
-      <img src={thumb(image.url, 640)} alt={image.alt || t('twi.imageN', { n: number })} {...(image.width > 0 && image.height > 0 ? { width: image.width, height: image.height } : {})} loading="lazy" draggable={false} />
+      {/* The picture can be dragged to another spot in the words with the mouse (see pictureDrag). */}
+      <img
+        src={thumb(image.url, 640)}
+        alt={image.alt || t('twi.imageN', { n: number })}
+        {...(image.width > 0 && image.height > 0 ? { width: image.width, height: image.height } : {})}
+        loading="lazy"
+        draggable={false}
+        className={disabled ? undefined : 'blocked__grab'}
+        data-dragged={dragged || undefined}
+        title={disabled ? undefined : t('twi.dragHint')}
+        {...(disabled ? {} : drag)}
+      />
       <input
         className="blocked__caption"
         value={image.alt}
@@ -597,6 +721,9 @@ function PictureBlock({
           </button>
           <button type="button" className="writer__link" onClick={() => onMove(1)} disabled={!canDown || busy} aria-label={t('twi.downAria', { n: number })}>
             {t('twi.down')}
+          </button>
+          <button type="button" className="writer__link" onClick={onMoveToCaret} disabled={busy} aria-label={t('twi.toCaretAria', { n: number })}>
+            {t('twi.toCaret')}
           </button>
           {confirming ? (
             <span className="writer__confirm" role="alertdialog" aria-label={t('twi.deleteAria', { n: number })}>

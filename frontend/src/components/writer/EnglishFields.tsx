@@ -5,6 +5,7 @@ import { appendToWords, touchesMarker } from '../../lib/inlineImages'
 import { NODE_LIMITS, type DraftNode } from '../../lib/nodes'
 import { LIMITS } from '../../lib/submissions'
 import { TextWithImages, type ImageApi } from './TextWithImages'
+import { ChapterPages } from './ChapterPages'
 
 interface Props {
   form: 'cyber' | 'hypertext' | 'interactive'
@@ -91,7 +92,7 @@ export function EnglishFields({ form, nodes, body, en, onChange, imageApi, disab
               <blockquote className="ev__original">{body}</blockquote>
             </details>
           )}
-          <TextWithImages label={t('ev.text')} value={en.body} onChange={(value) => onChange({ ...en, body: value })} maxLength={LIMITS.body} imageApi={imageApi} disabled={disabled} lang="en" />
+          <ChapterPages label={t('ev.text')} value={en.body} onChange={(value) => onChange({ ...en, body: value })} maxLength={LIMITS.body} imageApi={imageApi} disabled={disabled} lang="en" />
         </>
       ) : (
         nodes.map((node) => {

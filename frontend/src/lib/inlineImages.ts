@@ -21,7 +21,12 @@ const MARK_LINE = /^\{\{gambar:([a-z0-9]{4,16})\}\}$/
 /** The line that puts a picture in the text. */
 export const markFor = (id: string) => `{{gambar:${id}}}`
 
-export type Block = { kind: 'text'; text: string } | { kind: 'image'; id: string }
+export type Block = { kind: 'text'; text: string } | { kind: 'image'; id: string } | { kind: 'chapter'; title: string } | { kind: 'page' }
+
+// The chapter and page lines of Cyber Literature (lib/chapters.ts). Read here too, so a text shown whole (the publisher's review,
+// page mode) shows a chapter title and a page break instead of the raw line.
+const CHAPTER_LINE = /^\{\{bab:(.*)\}\}$/
+const PAGE_LINE = /^\{\{halaman\}\}$/
 
 /**
  * Cuts a text into what the reader sees, in order: paragraphs (or stanzas) separated by a blank line, and pictures (a line that is
@@ -40,9 +45,16 @@ export function splitBlocks(text: string): Block[] {
   }
   for (const line of text.split('\n')) {
     const found = MARK_LINE.exec(line.trim())
+    const chapter = CHAPTER_LINE.exec(line.trim())
     if (found) {
       flush()
       blocks.push({ kind: 'image', id: found[1]! })
+    } else if (chapter) {
+      flush()
+      blocks.push({ kind: 'chapter', title: chapter[1]!.trim() })
+    } else if (PAGE_LINE.test(line.trim())) {
+      flush()
+      blocks.push({ kind: 'page' })
     } else {
       buffer.push(line)
     }

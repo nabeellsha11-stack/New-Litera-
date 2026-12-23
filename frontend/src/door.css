@@ -140,6 +140,11 @@
   transform-origin: right center;
 }
 
+/* Each leaf is a quarter of the arch (radius --dw / 2). Nothing inside may stick out of that curve and over the stone. */
+.door__leaf {
+  overflow: hidden;
+}
+
 .door__leaf i {
   display: block;
   border-radius: 2px;
@@ -147,6 +152,16 @@
   box-shadow:
     inset 0 0 0 2px rgba(0, 0, 0, 0.35),
     inset 0 0 0 5px rgba(201, 162, 74, 0.22);
+}
+
+/* The top panel follows the arch: its outer top corner is a curve as wide as the panel (the leaf's radius minus the side
+   padding, 12px on each side), so it sits inside the leaf with an even margin, like the other panels. */
+.door__leaf--l i:first-child {
+  border-top-left-radius: calc(var(--dw) / 2 - 24px);
+}
+
+.door__leaf--r i:first-child {
+  border-top-right-radius: calc(var(--dw) / 2 - 24px);
 }
 
 .door__leaf::after {

@@ -20,8 +20,14 @@ import { langMiddleware, msg } from './lib/i18n';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// On the laptop (`npm run dev`) the page talks to this server through the Vite proxy, which sends
+// neither the API key nor the Vercel address as Origin. So the two gates below only apply in production;
+// without this, every /api call on localhost was refused (403, or a CORS error for POST and PUT).
+const isProduction = process.env.NODE_ENV === 'production';
+
 // 1. Perketat CORS agar hanya menerima dari FRONTEND_URL resmi & rewrite server-to-server Vercel
 const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173';
+const devOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173'];
 
 app.use((req: Request, res: Response, next: NextFunction) => {
     // Lewati CORS untuk webhook pembayaran, root status, dan health check
@@ -32,7 +38,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     cors({
         origin: (origin, callback) => {
             // Izinkan domain frontend resmi, atau request tanpa Origin (Vercel rewrites / server-to-server)
-            if (!origin || origin === allowedOrigin) {
+            if (!origin || origin === allowedOrigin || (!isProduction && devOrigins.includes(origin))) {
                 callback(null, true);
             } else {
                 callback(new Error('Diblokir oleh kebijakan CORS'));
@@ -76,8 +82,8 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     const apiKey = req.headers['x-api-key'];
     const validApiKey = process.env.API_SECRET_KEY;
 
-    // Jika API_SECRET_KEY diatur di Vercel, wajibkan header x-api-key yang cocok
-    if (validApiKey && apiKey !== validApiKey) {
+    // Jika API_SECRET_KEY diatur di Vercel, wajibkan header x-api-key yang cocok (only in production, see isProduction)
+    if (isProduction && validApiKey && apiKey !== validApiKey) {
         return res.status(403).json({ message: 'Akses ditolak: Kredensial aplikasi tidak valid.' });
     }
 

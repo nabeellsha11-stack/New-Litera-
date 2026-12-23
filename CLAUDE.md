@@ -10,7 +10,7 @@ Short version:
 - Built and working: home page, light/night mode, library at `/perpustakaan` (reads works from the API, genre filter),
   the door walk-in, readers for all three forms (`/baca/<slug>`, with page mode and an ad before reading when the
   publisher turns it on), email-and-password accounts (with forgotten password, emailed through Brevo; tested only against a stand-in) and Google sign-in (never use or print `backend/client_secret*.json`: it is a secret and not needed), the writer's dashboard and editors
-  for all three forms (text, and a node editor, genres, edit after a rejection), the publisher's tools (review and
+  for all three forms (text with chapters and pages for Cyber Literature, and a node editor, genres, edit after a rejection), the publisher's tools (review and
   publish, works, genres, settings, page builder phase 1, inbox), the public text pages (Publikasi, Tentang, Kontak,
   Syarat, Privasi, Comfy Read, 404), recommendations with consent, cover pictures at Cloudinary (the Cloudinary keys are in the git-ignored `backend/.env`; never print or repeat the API secret), the reader's own page `/pembaca` with favorites, reading history, ratings and comments (Rekomendasi, Comfy Read and its payment stay INSIDE that page for a logged-in reader), the sorted list `/jelajah` (the library shelves show only the most read works), and Midtrans payments (sandbox keys are in `backend/.env`; the real sandbox made a payment page, but no payment was completed and the notification was tested only against a
   local stand-in; Cloudinary was tested for real). Never print or repeat the Midtrans keys.

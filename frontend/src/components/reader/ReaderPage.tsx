@@ -19,6 +19,8 @@ import { NodeReader } from './NodeReader'
 import { useReaderMemory } from './useReaderMemory'
 import { Pager } from './Pager'
 import { TextBlocks } from './TextBlocks'
+import { ChapteredText } from './ChapteredText'
+import { hasStructure } from '../../lib/chapters'
 import '../../reader.css'
 import '../../me.css'
 
@@ -284,6 +286,17 @@ function Text({ work, paged, size, onProgress }: TextProps) {
         <p className="reader__excerpt">{excerptOf(work, lang)}</p>
       </div>
     )
+
+  // A Cyber Literature text that the writer cut into chapters and pages is read one page at a time (page mode shows it whole,
+  // with a new screen page at each break).
+  if (work.form === 'cyber' && !paged && hasStructure(text.body)) {
+    return (
+      <article className="reader__article">
+        {intro}
+        <ChapteredText slug={work.id} text={text.body} images={work.images} poem={isPoem} end={<TextEnd />} />
+      </article>
+    )
+  }
 
   return (
     <article className="reader__article">
