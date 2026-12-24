@@ -42,6 +42,11 @@ const settingsSchema = new Schema(
             showInvite: { type: Boolean, default: true },
             showAbout: { type: Boolean, default: true },
         },
+        // NewLitera's own accounts, shown as icons in the footer. Empty: the icon is not shown.
+        social: {
+            instagram: { type: String, default: '' },
+            x: { type: String, default: '' },
+        },
     },
     { timestamps: true },
 );

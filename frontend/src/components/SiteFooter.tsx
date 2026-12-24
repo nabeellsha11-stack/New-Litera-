@@ -1,4 +1,5 @@
 import { LogoMark } from './Logo'
+import { useSettings } from '../hooks/useSettings'
 import { useT, type Key } from '../i18n'
 import { Link } from '../lib/router'
 
@@ -15,9 +16,12 @@ const links: { label: Key; to: string }[] = [
   { label: 'nav.contact', to: '/kontak' },
 ]
 
-// TODO(kanzul): the social links need the real account addresses.
+// The Instagram and X addresses are set by the publisher in /penerbit/pengaturan; an icon without an address is not shown.
+// TODO(kanzul): the YouTube link still needs the real account address.
 export function SiteFooter() {
   const t = useT()
+  const settings = useSettings()
+  const social = settings.status === 'ready' ? settings.settings.social : undefined
   return (
     <footer className="site-footer">
       <div className="site-footer__row">
@@ -36,18 +40,22 @@ export function SiteFooter() {
           ))}
         </nav>
         <div className="social">
-          <a href="#instagram" aria-label="Instagram NewLitera">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" />
-            </svg>
-          </a>
-          <a href="#x" aria-label="NewLitera di X">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 4l16 16M20 4L4 20" />
-            </svg>
-          </a>
+          {social?.instagram && (
+            <a href={social.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram NewLitera">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+          )}
+          {social?.x && (
+            <a href={social.x} target="_blank" rel="noopener noreferrer" aria-label="NewLitera di X">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 4l16 16M20 4L4 20" />
+              </svg>
+            </a>
+          )}
           <a href="#youtube" aria-label="YouTube NewLitera">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
               <rect x="2.5" y="5.5" width="19" height="13" rx="4" />

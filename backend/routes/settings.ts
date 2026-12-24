@@ -24,6 +24,12 @@ const PAPER = '#eeeade';
 const ON_GREEN = '#f5f1e6';
 const NIGHT = '#121a15';
 
+// An account address on the network itself: https://www.instagram.com/<name>/ and https://x.com/<name> (twitter.com is still accepted).
+const SOCIAL = {
+    instagram: /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/,
+    x: /^https:\/\/(www\.)?(x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/?$/,
+};
+
 const money = (value: unknown): number | null | undefined => {
     if (value === null || value === '') return null;
     if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100_000_000) return value;
@@ -103,6 +109,17 @@ function readUpdate(body: unknown): { update: Record<string, unknown> } | { mess
         if (!(MOTIONS as readonly unknown[]).includes(theme.motion)) return { message: msg('settings.unknown-motion-choice') };
         if (typeof theme.showInvite !== 'boolean' || typeof theme.showAbout !== 'boolean') return { message: msg('settings.the-home-page-section-settings') };
         update.theme = { ...clean, motion: theme.motion, showInvite: theme.showInvite, showAbout: theme.showAbout };
+    }
+
+    if ('social' in input) {
+        const social = record(input.social);
+        if (!social) return { message: msg('common.the-request-is-not-valid') };
+        const instagram = text(social.instagram, 200);
+        const x = text(social.x, 200);
+        // Only a link to the network itself, so the footer can never send a visitor somewhere else.
+        if (instagram === undefined || (instagram && !SOCIAL.instagram.test(instagram))) return { message: msg('settings.the-instagram-link-must-be') };
+        if (x === undefined || (x && !SOCIAL.x.test(x))) return { message: msg('settings.the-x-link-must-be') };
+        update.social = { instagram, x };
     }
 
     if (Object.keys(update).length === 0) return { message: msg('settings.nothing-was-changed') };

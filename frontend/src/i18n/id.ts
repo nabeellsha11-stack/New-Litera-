@@ -394,6 +394,7 @@ export const id = {
   'we.authorHint': 'Tampil sebagai “oleh …” di perpustakaan.',
   'we.saved': 'Perubahan tersimpan. Pembaca langsung melihatnya.',
   'we.leave': 'Perubahan belum disimpan. Tinggalkan halaman ini?',
+  'we.imageNote': 'Gambar di dalam teks: klik di tempat gambar akan muncul, lalu tekan “Tambah gambar”. Gambar baru terlihat oleh pembaca setelah kamu menekan “Simpan perubahan”. “Hapus gambar” langsung menghapusnya dari karya.',
   'we.save': 'Simpan perubahan',
 
   // ---- Publisher: settings ----
@@ -412,6 +413,8 @@ export const id = {
   'set.months': '{n} bulan (rupiah)',
   'set.monthsOne': '1 bulan (rupiah)',
   'set.planHint': 'Paket tanpa harga tidak bisa dibeli.',
+  'set.socialLegend': 'Akun media sosial NewLitera',
+  'set.socialHint': 'Alamat lengkap akun Instagram dan X milik NewLitera. Ikonnya muncul di kaki halaman setelah disimpan; kosongkan untuk menyembunyikan ikon.',
   'set.adLegend': 'Iklan sebelum membaca',
   'set.adEnable': 'Tampilkan iklan saat pembaca menekan “baca”',
   'set.adHint': 'Iklan muncul sekali, sebelum teks terbuka, dan tidak pernah di tengah bacaan. Pembaca dengan Comfy Read tidak melihatnya. Ini iklan teks buatanmu sendiri; Google AdSense belum dipakai karena aturannya untuk bentuk seperti ini belum dicek.',

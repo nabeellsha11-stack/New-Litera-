@@ -395,6 +395,7 @@ export const en: Record<Key, string> = {
   'we.authorHint': 'Shown as “by …” in the library.',
   'we.saved': 'Changes saved. Readers see them at once.',
   'we.leave': 'Your changes are not saved. Leave this page?',
+  'we.imageNote': 'Pictures in the text: click where the picture should go, then press “Add a picture”. Readers see a new picture after you press “Save changes”. “Delete picture” takes it out of the work at once.',
   'we.save': 'Save changes',
 
   // ---- Publisher: settings ----
@@ -413,6 +414,8 @@ export const en: Record<Key, string> = {
   'set.months': '{n} months (rupiah)',
   'set.monthsOne': '1 month (rupiah)',
   'set.planHint': 'A plan without a price cannot be bought.',
+  'set.socialLegend': 'NewLitera’s social accounts',
+  'set.socialHint': 'The full address of NewLitera’s own Instagram and X accounts. Their icons appear in the footer once saved; leave a box empty to hide its icon.',
   'set.adLegend': 'Ad before reading',
   'set.adEnable': 'Show the ad when a reader presses “read”',
   'set.adHint': 'The ad appears once, before the text opens, and never in the middle of reading. Readers with Comfy Read do not see it. This is a text ad made by you; Google AdSense is not used because its rules for something like this have not been checked.',

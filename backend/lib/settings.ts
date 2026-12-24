@@ -15,7 +15,7 @@ export async function getSettings() {
 
 type Loaded = Awaited<ReturnType<typeof getSettings>>;
 
-/** What every visitor may know: prices, the ad (only when it is on) and how the site looks. */
+/** What every visitor may know: prices, the ad (only when it is on), how the site looks and NewLitera's own social accounts. */
 export function publicSettings(settings: Loaded) {
     const ads = settings.ads ?? { enabled: false, cooldownMinutes: 5, skipAfterSeconds: 5, title: '', text: '', href: '' };
     const theme = settings.theme ?? { accent: '', accentDark: '', gold: '', goldDark: '', motion: 'full', showInvite: true, showAbout: true };
@@ -27,5 +27,6 @@ export function publicSettings(settings: Loaded) {
             ? { enabled: true, cooldownMinutes: ads.cooldownMinutes, skipAfterSeconds: ads.skipAfterSeconds, title: ads.title, text: ads.text, href: ads.href }
             : { enabled: false },
         theme,
+        social: { instagram: settings.social?.instagram ?? '', x: settings.social?.x ?? '' },
     };
 }
