@@ -1,14 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { useSettings } from '../../hooks/useSettings'
 import { useT } from '../../i18n'
 import { api } from '../../lib/api'
+import { INLINE_BOX, prepareImage } from '../../lib/images'
+import { removeMark, type InlineImage } from '../../lib/inlineImages'
 import type { DraftNode, StoryNode } from '../../lib/nodes'
 import { Link } from '../../lib/router'
 import { LIMITS } from '../../lib/submissions'
 import type { Cover as CoverData, Form, Kind } from '../../data/works'
 import { Cover } from '../Cover'
 import { GenrePicker } from '../GenrePicker'
+import { ChapterPages } from '../writer/ChapterPages'
 import { NodeEditor } from '../writer/NodeEditor'
+import type { ImageApi } from '../writer/TextWithImages'
 import { WriterShell } from '../writer/WriterShell'
 
 interface Work {
@@ -22,6 +27,7 @@ interface Work {
   cover?: CoverData
   body: string
   nodes?: StoryNode[]
+  images?: InlineImage[]
   status: 'draft' | 'published' | 'unpublished'
 }
 
@@ -29,12 +35,14 @@ const toDraftNodes = (nodes: StoryNode[] | undefined): DraftNode[] =>
   (nodes ?? []).map((node) => ({ id: node.id, text: node.text, choices: node.choices ?? [], ...(node.ending ? { ending: node.ending } : {}) }))
 
 /**
- * The publisher edits a work that is already in the library: the words, the author's name, the excerpt and the genres.
+ * The publisher edits a work that is already in the library: the words, the author's name, the excerpt, the genres and the
+ * pictures inside the text (the same writing page as the writer's: a picture goes where the caret is, and can be moved).
  * The form and the kind stay as they are. This changes the work readers see; it does not change the writer's manuscript.
  */
 export function WorkEditor({ slug }: { slug: string }) {
   const t = useT()
   const auth = useAuth()
+  const settings = useSettings()
   const isPublisher = auth.status === 'ready' && auth.user?.role === 'publisher'
   const [work, setWork] = useState<Work | null>(null)
   const [loading, setLoading] = useState(true)
@@ -44,6 +52,7 @@ export function WorkEditor({ slug }: { slug: string }) {
   const [genres, setGenres] = useState<string[]>([])
   const [body, setBody] = useState('')
   const [nodes, setNodes] = useState<DraftNode[]>([])
+  const [images, setImages] = useState<InlineImage[]>([])
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -68,6 +77,7 @@ export function WorkEditor({ slug }: { slug: string }) {
       setGenres(found.genres)
       setBody(found.body ?? '')
       setNodes(toDraftNodes(found.nodes))
+      setImages(found.images ?? [])
     })
     return () => {
       active = false
@@ -87,13 +97,49 @@ export function WorkEditor({ slug }: { slug: string }) {
     setNotice('')
   }
 
+  // A new picture is stored with the work at once (the text that points to it is saved with "Simpan perubahan").
+  // Deleting a picture takes it, and its line in every text, out of the work at once.
+  const imageApi: ImageApi = {
+    images,
+    setAlt: (imageId, alt) => {
+      setImages((list) => list.map((image) => (image.id === imageId ? { ...image, alt } : image)))
+      setDirty(true)
+      setNotice('')
+    },
+    upload: async (file) => {
+      const blob = await prepareImage(file, settings.status === 'ready' ? settings.settings.coverMaxKb : 700, INLINE_BOX)
+      const res = await fetch(`/api/catalog/${encodeURIComponent(slug)}/images`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(typeof data.message === 'string' ? data.message : t('img.cannotSave'))
+      setImages((list) => [...list, data as InlineImage])
+      setDirty(true)
+      setNotice('')
+      return data as InlineImage
+    },
+    remove: async (image) => {
+      const result = await api<{ ok: true }>('DELETE', `/api/catalog/${encodeURIComponent(slug)}/images/${encodeURIComponent(image.id)}`)
+      if (!result.ok) throw new Error(result.message)
+      setBody((current) => removeMark(current, image.id))
+      setNodes((list) => list.map((node) => ({ ...node, text: removeMark(node.text, image.id) })))
+      setImages((list) => list.filter((item) => item.id !== image.id))
+      setNotice('')
+    },
+  }
+
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (busy || !work) return
     setBusy(true)
     setError('')
     setNotice('')
-    const result = await api<Work>('PUT', `/api/catalog/${encodeURIComponent(slug)}`, { title, author, excerpt, genres, ...(work.form === 'cyber' ? { body } : { nodes }) })
+    const result = await api<Work>('PUT', `/api/catalog/${encodeURIComponent(slug)}`, {
+      title,
+      author,
+      excerpt,
+      genres,
+      ...(work.form === 'cyber' ? { body } : { nodes }),
+      images: images.map(({ id, alt }) => ({ id, alt })),
+    })
     setBusy(false)
     if (!result.ok) return setError(result.message)
     setWork({ ...work, title, author })
@@ -157,16 +203,18 @@ export function WorkEditor({ slug }: { slug: string }) {
 
           <GenrePicker value={genres} onChange={change(setGenres)} />
 
+          <small className="blocked__hint">{t('we.imageNote')}</small>
           {work.form === 'cyber' ? (
-            <label>
-              {t('field.text')}
-              <textarea className="writer__body" rows={16} value={body} onChange={(e) => change(setBody)(e.target.value)} maxLength={LIMITS.body} />
-              <small>
-                {t('field.stanzaHint')} {body.length} / {LIMITS.body}
-              </small>
-            </label>
+            <ChapterPages
+              label={t('field.text')}
+              value={body}
+              onChange={change(setBody)}
+              maxLength={LIMITS.body}
+              imageApi={imageApi}
+              hint={<small className="blocked__hint">{t('ed.textHint')}</small>}
+            />
           ) : (
-            <NodeEditor form={work.form} nodes={nodes} poem={work.kind === 'hyperpoetry'} onChange={(next) => change(setNodes)(next)} />
+            <NodeEditor form={work.form} nodes={nodes} poem={work.kind === 'hyperpoetry'} imageApi={imageApi} onChange={(next) => change(setNodes)(next)} />
           )}
 
           {error && <p className="writer__error" role="alert">{error}</p>}

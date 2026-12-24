@@ -28,3 +28,15 @@ export function readAlts(raw: unknown): { alts: Map<string, string> } | { messag
     }
     return { alts };
 }
+
+/** Takes the line {{gambar:<id>}} out of a text (the same as removeMark in frontend/src/lib/inlineImages.ts). */
+export function removeMarkLine(value: string, id: string): string {
+    const lines = value.split('\n');
+    const k = lines.findIndex((line) => line.trim() === `{{gambar:${id}}}`);
+    if (k < 0) return value;
+    lines.splice(k, 1);
+    // Two blank lines that met where the picture was become one.
+    const blank = (line: string | undefined) => line !== undefined && line.trim() === '';
+    if (k > 0 && k < lines.length && blank(lines[k - 1]) && blank(lines[k])) lines.splice(k, 1);
+    return lines.join('\n');
+}

@@ -33,6 +33,13 @@ export interface PublicSettings {
   comfyPlans: Plan[]
   ads: AdSettings
   theme: Theme
+  /** NewLitera's own accounts, for the footer icons. Empty: not set, no icon. */
+  social?: Social
+}
+
+export interface Social {
+  instagram: string
+  x: string
 }
 
 export interface Genre {

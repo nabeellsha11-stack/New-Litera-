@@ -11,13 +11,14 @@ interface Loaded {
   coverMaxKb: number
   comfyPlans: { months: number; price: number | null }[]
   ads: { enabled: boolean; cooldownMinutes: number; skipAfterSeconds: number; title: string; text: string; href: string }
+  social?: { instagram: string; x: string }
 }
 
 // An empty box means "not decided yet" (null on the server).
 const toMoney = (text: string): number | null => (text.trim() === '' ? null : Number(text))
 const fromMoney = (value: number | null) => (value === null ? '' : String(value))
 
-/** Money and ads: the premium fee, the Comfy Read prices, and the ad shown before a work opens. */
+/** Money and ads: the premium fee, the Comfy Read prices, the ad shown before a work opens, and NewLitera's Instagram and X accounts. */
 export function SettingsPage() {
   const t = useT()
   const auth = useAuth()
@@ -32,6 +33,8 @@ export function SettingsPage() {
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [href, setHref] = useState('')
+  const [instagram, setInstagram] = useState('')
+  const [x, setX] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -56,6 +59,8 @@ export function SettingsPage() {
       setTitle(s.ads.title)
       setText(s.ads.text)
       setHref(s.ads.href)
+      setInstagram(s.social?.instagram ?? '')
+      setX(s.social?.x ?? '')
       setLoaded(true)
     })
     return () => {
@@ -74,6 +79,7 @@ export function SettingsPage() {
       coverMaxKb: Number(coverKb),
       comfyPlans: plans.map((price, index) => ({ months: index + 1, price: toMoney(price) })),
       ads: { enabled, cooldownMinutes: Number(cooldown), skipAfterSeconds: Number(skip), title, text, href },
+      social: { instagram, x },
     })
     setBusy(false)
     if (!result.ok) return setError(result.message)
@@ -173,6 +179,19 @@ export function SettingsPage() {
                 <p>{text}</p>
               </div>
             )}
+          </fieldset>
+
+          <fieldset>
+            <legend>{t('set.socialLegend')}</legend>
+            <label>
+              Instagram
+              <input type="url" value={instagram} onChange={(e) => setInstagram(e.target.value)} maxLength={200} placeholder="https://www.instagram.com/…" />
+            </label>
+            <label>
+              X
+              <input type="url" value={x} onChange={(e) => setX(e.target.value)} maxLength={200} placeholder="https://x.com/…" />
+            </label>
+            <small>{t('set.socialHint')}</small>
           </fieldset>
 
           {error && <p className="writer__error" role="alert">{error}</p>}
